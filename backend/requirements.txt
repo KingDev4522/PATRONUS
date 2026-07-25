@@ -1,0 +1,39 @@
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+websockets
+filetype
+huggingface_hub
+google-genai
+python-multipart
+
+# ML Dependencies (Module 2+)
+# CAUTION: On Windows with RTX 4060, install torch with CUDA support using:
+# pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+torch
+torchvision
+scipy
+grad-cam
+
+# ML Dependencies (Module 3+)
+transformers
+spacy
+beautifulsoup4
+
+# ML Dependencies (Module 4+)
+torchaudio
+librosa
+soundfile
+pydub
+
+# ML Dependencies (Module 1 - Video)
+ultralytics
+timm
+
+PyMuPDF
+python-docx
+opencv-python
+pillow
+numpy
+docx2pdf

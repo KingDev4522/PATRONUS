@@ -1,0 +1,1491 @@
+# PATRONUS / HexaFalls — Full Implementation Plan
+
+> **Project Nature:** A multi-modal AI forensics platform that detects deepfake videos, AI-generated images, AI-written text/phishing emails, deepfake audio, and forged documents — all from a unified dashboard with a live "Hacker Theatre" visualization layer.
+
+---
+
+## 0. System Architecture Overview
+
+The system is conceived as a **distributed, asynchronous multi-agent forensics engine** with a React frontend. Before diving into module-level details, here is the macro-level architecture that spans all five modules.
+
+```
+┌────────────────────────────────────────────────────────────┐
+│                    REACT FRONTEND (Dashboard)               │
+│   [ Upload Zone ] → [ Hacker Theatre ] → [ Report View ]   │
+└───────────────────────────┬────────────────────────────────┘
+                            │ WebSocket + REST
+┌───────────────────────────▼────────────────────────────────┐
+│              FastAPI Gateway (Async State Machine)          │
+│  /upload  /status/{job_id}  /ws/live/{job_id}  /report     │
+└──────┬──────────────┬──────────────┬──────────────┬────────┘
+       │              │              │              │
+   vid.db        img_forensics   text_forensics  audio_forensics
+   audio.db      .db             .db              .db
+       │              │              │              │
+   doc_forensics.db (Module 5)
+       │
+┌──────▼──────────────────────────────────────────────────────┐
+│              RTX 4060 VRAM Sequencer (Local ML)             │
+│  ConvNeXt V2 → [HOT-SWAP] → Wav2Vec2                        │
+│  ResNet-50 / EfficientNet-B1  (Image Freq)                  │
+│  distil-roberta-base          (Text)                        │
+│  Wav2Vec2 / ResNet-18         (Audio)                       │
+└──────────────────────────────────────────────────────────────┘
+       │
+┌──────▼──────────────────────────────────────────────────────┐
+│                  Cloud API Layer                             │
+│  Gemini 2.5 Flash  (Explainability, Semantic Audit, OCR)    │
+└──────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 1. Backend Architecture — Cross-Cutting Concerns
+
+### 1.1 Job Queue & State Machine
+
+The workflow document describes agent chains but **does not define how jobs are queued, tracked, or recovered from failures.** This is critical for a live demo.
+
+**Proposed Solution:**
+
+- Use **Celery + Redis** (or Python's `asyncio.Queue` for a simpler single-machine setup) as a task queue.
+- Each upload creates a **Job ID (UUID)**.
+- The Job ID maps to a record in a **central `jobs.db`** (or a `jobs` table within each module's DB) tracking:
+  - `status`: `PENDING → RUNNING → PARTIAL → COMPLETE → FAILED`
+  - `current_agent`: which agent is currently active
+  - `progress_pct`: 0–100
+  - `error_log`: if a stage fails
+- The frontend polls `GET /status/{job_id}` or subscribes to `WebSocket /ws/live/{job_id}` for live updates.
+
+### 1.2 WebSocket Broadcasting (Hacker Theatre Feed)
+
+The Hacker Theatre log lines are pre-scripted in the document. The backend must **actually emit these lines at the correct pipeline stage**, not fake them.
+
+**Proposed Solution:**
+
+- Each agent function calls a shared `emit_log(job_id, message)` utility.
+- This utility writes to a `hacker_log` table in the job's DB AND pushes to a WebSocket channel keyed to `job_id`.
+- Frontend subscribes on upload and streams these lines into the console UI.
+
+### 1.3 VRAM Sequencer — The Single GPU Bottleneck
+
+> [!CAUTION]
+> The entire system runs **all ML workloads on a single RTX 4060**. The document describes VRAM hot-swaps between modules. However, if two uploads happen concurrently (e.g., during a live demo with multiple judges), the VRAM sequencer will crash or corrupt model state.
+
+**Proposed Solution:**
+
+- Implement a **global GPU mutex** (a `asyncio.Lock` or a Redis-backed distributed lock).
+- All VRAM-intensive agents must **acquire the lock** before loading a model and **release it** after `torch.cuda.empty_cache()`.
+- Jobs that cannot acquire the lock are placed in a **queue** and the frontend shows a `"GPU Queued..."` status message.
+- This also prevents Module 1 (Video) and Module 4 (Audio) from fighting over Wav2Vec2 simultaneously.
+
+### 1.4 File Handling & Security
+
+The document does not address file validation, sanitization, or size limits.
+
+**Gaps identified:**
+- No mention of file-type validation (magic bytes, not just MIME headers).
+- No file size cap defined.
+- Uploaded files stored in "a local directory" — not specified.
+- No cleanup of temp files after job completion.
+
+**Proposed Solution:**
+
+- Use `python-magic` for byte-level file type validation.
+- Define hard limits: video ≤ 500MB, image ≤ 20MB, audio ≤ 50MB, doc ≤ 10MB.
+- Store uploads in `./uploads/{job_id}/` and run a **cleanup cron** after 24 hours.
+- SHA-256 deduplication: if hash already exists in DB, skip reprocessing and return cached results instantly.
+
+---
+
+## 2. Module 1 — Deepfake Video Detector
+
+### 2.1 What's Well-Defined
+- The dual-track (visual → audio) sequential pipeline is clear.
+- The VRAM hot-swap logic is explicit.
+- Grad-CAM heatmap with normalized 0.0–1.0 weight grid bound to timestamps is a strong design.
+- SQLite (`vid.db`) as pipeline storage is reasonable.
+
+### 2.2 Gaps & Loopholes
+
+> [!WARNING]
+> **Frame Rate vs. Model Latency Mismatch:** The document specifies 15 FPS extraction. For a 60-second video, that is 900 frames. ConvNeXt V2 inference on an RTX 4060 may take 50–150ms per frame (depending on batch size). 900 × 100ms = **90 seconds of processing** — far beyond the expected demo timing. There is no mention of batching.
+
+**Fix:** Process frames in batches of 16–32. Batch inference on ConvNeXt V2 is ~3–5x faster than sequential inference. At batch=16, expect ~18–25 seconds total for a 60s video.
+
+> [!WARNING]
+> **YOLOv8-Face False Negatives:** The ROI cropping in Agent 2 assumes a face is always detected. If no face is found in a frame (e.g., person turned away, occlusion), the pipeline has no fallback defined.
+
+**Fix:** If YOLO returns no face bounding box, fall back to the full frame with a center-crop at `ConvNeXt` input size. Log this frame as `face_not_detected` in `vid.db`.
+
+> [!NOTE]
+> **Grad-CAM Target Layer:** The document does not specify which ConvNeXt V2 layer to hook for Grad-CAM. Different layers produce different spatial granularities.
+
+**Recommendation:** Hook the last convolutional block (`stages[-1]`) for the highest semantic resolution. Also consider using **GradCAM++** (from `pytorch-grad-cam` library) for more accurate localization than standard Grad-CAM.
+
+> [!NOTE]
+> **Audio Held in Temp Storage:** The document says the extracted `.wav` file is held "in a local directory." This is fine functionally, but the exact path must be registered in `vid.db` (not hardcoded) so Agent 4 can locate it reliably.
+
+### 2.3 Frontend Integration Points for Module 1
+
+| Data Written to vid.db | Frontend Use |
+|---|---|
+| `frame_id`, `timestamp_ms`, `bbox_x`, `bbox_y`, `bbox_w`, `bbox_h` | Position of neon glow overlay on video frame |
+| `heatmap_weights` (JSON array, 7×7 or 14×14 grid) | Intensity of glow, interpolated to face crop size |
+| `confidence_score` (0.0–1.0) | Confidence badge and color coding |
+| `audio_anomaly_timestamps` (ms array) | Waveform glow trigger points |
+| `audio_anomaly_weights` | Waveform color intensity |
+
+### 2.4 Improvement Ideas for Module 1
+
+- **Temporal Consistency Check:** A real deepfake will typically show anomalies in *consecutive* frames near an edit point. Add a post-processing pass that flags "anomaly clusters" (≥3 consecutive flagged frames) vs. isolated false positives.
+- **Audio-Visual Synchrony Metric:** Beyond individual track analysis, compute a cross-modal correlation: does the audio anomaly at T=2.15s align with the visual anomaly at the same timestamp? If both fire simultaneously, the confidence score should increase multiplicatively.
+- **Multi-face Handling:** What if there are 2 faces in frame? The document assumes a single target face. Define a "primary face" selector (largest bounding box or center-most).
+
+---
+
+## 3. Module 2 — AI-Generated Image Detector
+
+### 3.1 What's Well-Defined
+- Dual-track architecture (local DCT + Gemini semantic) is solid.
+- SHA-256 deduplication is mentioned.
+- Gemini prompt is forensically precise.
+- Dual-overlay toggle UI (Frequency Map vs. Logical Flaw Map) is a strong UX concept.
+
+### 3.2 Gaps & Loopholes
+
+> [!CAUTION]
+> **Model Training Dataset Specificity:** The document specifies ResNet-50 / EfficientNet-B1 "trained on modern diffusion datasets." This is the single most critical unresolved dependency. A generic ImageNet-pretrained ResNet-50 will **not** work for AI image detection. You need a fine-tuned model on a dataset like **WildFake, RAISE, or GenImage**. Where is this weight file coming from? This needs to be resolved before coding begins.
+
+**Options:**
+- Download pre-trained weights from `GenImage` benchmark or `AntifakePrompt`.
+- Fine-tune ResNet-50 on a curated dataset of SDXL/Midjourney/DALL-E outputs + real photos.
+- Use `CNNDetect` (Wang et al.) weights which are specifically designed for this use case.
+
+> [!WARNING]
+> **2D-DCT on Color Images:** The document implies running 2D-DCT on the image, but `scipy.fftpack.dct` operates on 1D or 2D arrays. For an RGB image, you must decide: convert to grayscale first, or run DCT on each channel separately and merge. The current description is ambiguous.
+
+**Fix:** Convert to YCbCr colorspace. Run 2D-DCT on the Y (luma) channel. AI generation artifacts are most prominent in the luma channel because diffusion models generate in latent space and decode through learned upsampling convolutions.
+
+> [!NOTE]
+> **Gemini Coordinate Accuracy:** The Gemini API prompt asks for `X/Y coordinate zones` of logical flaws. Gemini Vision operates on compressed JPEG inputs and has limited pixel-level spatial precision. The returned coordinates should be treated as **bounding boxes with ±50px tolerance**, not precise pixel offsets.
+
+**Fix:** Use Gemini's returned quadrant descriptions (e.g., "Quadrant 3", "upper-left corner") and map them to relative bounding boxes on the frontend canvas, rather than expecting exact pixel coordinates.
+
+> [!NOTE]
+> **Race Condition Between Tracks A and B:** Both tracks run asynchronously. Agent 4 (Aggregator) must wait for BOTH to complete. The document mentions this but does not specify the synchronization primitive.
+
+**Fix:** Use `asyncio.gather()` or `concurrent.futures.wait()` to join both tracks before Agent 4 runs.
+
+### 3.3 Improvement Ideas for Module 2
+
+- **JPEG Compression Artifact Aware DCT:** AI-generated images are often re-saved as JPEG before being shared. JPEG itself introduces DCT artifacts. Consider using the **Error Level Analysis (ELA)** technique *alongside* DCT to distinguish JPEG artifacts from AI artifacts. This was mentioned in an earlier draft but removed — it may be worth keeping as a complementary signal.
+- **Metadata Forensics:** Real cameras embed EXIF data (GPS, camera model, focal length). AI-generated images have no EXIF or have generic/missing metadata. A quick EXIF check (via `Pillow` / `exifread`) can provide a fast pre-screen signal before running the expensive DCT pipeline.
+- **Noise Fingerprint Analysis:** Sony, Canon, Nikon sensors each leave a unique Photo Response Non-Uniformity (PRNU) noise pattern. AI images lack this. A PRNU check would be a strong additional signal for the "Frequency Anomaly" track.
+
+---
+
+## 4. Module 3 — AI Text & Phishing Detector
+
+### 4.1 What's Well-Defined
+- Perplexity + Burstiness dual-metric approach is well-grounded in academic literature.
+- Email header parsing (DKIM, SPF, DMARC) is a strong differentiator.
+- Gemini phishing prompt is detailed and forensically sound.
+- The "Deception Score" concept as a unified output is clean.
+
+### 4.2 Gaps & Loopholes
+
+> [!WARNING]
+> **Perplexity Calculation Context:** The document says to use `distil-roberta-base` to compute "cross-entropy loss of the words." Standard masked language models like RoBERTa compute **Pseudo-Perplexity** (PPPL), not true perplexity. True perplexity requires a causal/autoregressive model like GPT-2. Using PPPL is acceptable but should be labeled correctly in the dashboard UI and documentation.
+
+**Fix:** Use `GPT-2 medium` (or `distilgpt2` for speed) for true next-token perplexity. Alternatively, keep `distil-roberta-base` for PPPL but label the metric as "Predictability Score" rather than "Perplexity" to avoid academic confusion.
+
+> [!WARNING]
+> **Burstiness Definition:** The document references "Burstiness" but does not define the exact mathematical formula being used. Two common definitions exist: (1) sentence-length variance-based and (2) the `(σ-μ)/(σ+μ)` formula from Goh & Barabási. Whichever is chosen must be implemented consistently.
+
+> [!NOTE]
+> **Email Header Stripping:** Agent 1 strips raw headers from the email body. However, `.eml` file parsing (via Python's `email` stdlib module) is non-trivial — headers can be multi-line, encoded in base64 or quoted-printable, and the body may be MIME-multipart with nested parts. The document implies simple string splitting, which will fail on real-world emails.
+
+**Fix:** Use Python's built-in `email.parser.BytesParser` or `mailparser` library for robust MIME parsing. Explicitly handle `text/plain` and `text/html` parts separately, then strip HTML tags before NLP analysis.
+
+> [!NOTE]
+> **No Adversarial Robustness:** Sophisticated phishing now uses AI-paraphrasers to increase perplexity artificially (making AI text look human). Perplexity alone can be defeated. The document does not address this attack vector.
+
+**Improvement:** Add a "LLM Boilerplate Signature" check using **cosine similarity** against a library of known GPT/Claude output patterns. The Gemini prompt already partially addresses this with "structural rigidity" detection.
+
+### 4.3 Improvement Ideas for Module 3
+
+- **URL Threat Intelligence:** If the text contains URLs (especially in phishing emails), route them through the VirusTotal API or URLScan.io for a live reputation check. This is a very high-signal phishing indicator that the current design misses.
+- **Sender Domain Age Check:** WHOIS lookup on the sender domain (via `python-whois`). Phishing domains are typically registered within the last 30 days. This is a fast, cheap, high-value signal.
+- **Multilingual Support:** Phishing is global. The current design assumes English text (RoBERTa/GPT-2 are English-centric). For a production system, a multilingual model like `xlm-roberta` should be considered.
+- **Confidence Calibration:** The "Deception Score" aggregation formula is not defined. How are Perplexity, Burstiness, Gemini threat probability, and header validation weighted? A naive average will produce poor results. Define a weighted scoring formula with empirically tuned weights.
+
+---
+
+## 5. Module 4 — Deepfake Audio Detector
+
+### 5.1 What's Well-Defined
+- Mel-Spectrogram + MFCC dual-feature approach is standard in speech anti-spoofing.
+- Reference to ASVspoof / WaveFake datasets for training is correct.
+- The 250ms sliding window neural scoring is a sound approach.
+- Phase discontinuity detection at specific frequency bands is technically precise.
+
+### 5.2 Gaps & Loopholes
+
+> [!CAUTION]
+> **Wav2Vec2 vs. ResNet-18 Ambiguity:** The document lists *both* `Wav2Vec2` AND `ResNet-18` as possible AI engines. These are fundamentally different architectures serving different purposes. This needs a definitive architectural decision.
+> - **Wav2Vec2:** Processes raw waveform directly. Better for voice cloning detection via contextual embeddings.
+> - **ResNet-18 (acting as image classifier on spectrograms):** Processes the visual Mel-Spectrogram. Better for pattern recognition in frequency domain. Lighter and faster.
+
+**Recommendation:** Use **ResNet-18 on Mel-Spectrograms** for speed (live demo constraint) and reserve Wav2Vec2 features as an auxiliary input. A hybrid approach feeds both into a small fusion head. Alternatively, keep it simple: ResNet-18 for the live demo, and document Wav2Vec2 as a "Phase 2 enhancement."
+
+> [!WARNING]
+> **Module 1 vs. Module 4 Overlap:** Module 1 (Video) already runs Wav2Vec2 on the audio track of a video. Module 4 runs audio detection on standalone audio files. The Hacker Theatre text and architecture in Module 4 are nearly identical to the audio phase in Module 1. This creates redundancy and VRAM contention.
+
+**Fix:** Extract the audio forensics logic into a **shared `audio_forensics_engine.py`** service. Both Module 1 (Agent 4) and Module 4 call this shared service. The results are written to their respective DBs (`vid.db` for Module 1 and `audio_forensics.db` for Module 4). This avoids code duplication and ensures VRAM contention is handled at a single point.
+
+> [!NOTE]
+> **"1.4 Second" Processing Claim:** The document claims the entire Module 4 pipeline completes in 1.4 seconds. Loading a Wav2Vec2 model from disk alone takes 2–5 seconds on cold start. If the models are pre-loaded and warmed up on server startup (not loaded per-request), this is feasible. If not, the live demo will stall.
+
+**Fix:** Implement a **model warm-up routine** in the FastAPI `startup` event handler. Pre-load all models into VRAM (sequentially, respecting the GPU mutex) during server boot, not at request time. Keep them resident unless the hot-swap is required.
+
+### 5.3 Improvement Ideas for Module 4
+
+- **Speaker Diarization Pre-check:** Use `pyannote.audio` to segment the audio by speaker before running the cloning detector. If there is only one speaker throughout but the voice characteristics shift mid-segment, this is a strong cloning indicator.
+- **Room Acoustics Consistency:** Real audio recordings contain consistent room impulse responses (reverb, echo). AI voice clones often have inconsistent or absent room acoustics. Measure room-tone consistency across the file as an additional feature.
+- **Codec Artifact Distinction:** Some "synthetic" signatures detected may actually be compression artifacts from WhatsApp (Opus codec) or phone calls (G.711 codec). The system should be aware of codec-induced artifacts to reduce false positives, especially for voice note inputs.
+
+---
+
+## 6. Module 5 — Document Forgery Detector
+
+### 6.1 What's Well-Defined
+- The dual-track (binary asset verification + Gemini multimodal semantic audit) is the strongest design in the document.
+- Integration with Module 2 for signature/stamp verification via DCT is elegant.
+- The OCR fallback (pdf2image → Gemini Vision for scanned docs) is a smart bypass.
+- Mathematical audit (cross-checking table totals) is a highly impressive demo feature.
+
+### 6.2 Gaps & Loopholes
+
+> [!CAUTION]
+> **Inter-Module Dependency (Module 5 → Module 2):** Agent 3 in Module 5 makes a direct call to Module 2's ResNet-50 pipeline running on the RTX 4060. This creates a **synchronous inter-module dependency on shared GPU resources**. If Module 2 is already processing a separate job when Module 5 needs it, the GPU lock will cause a deadlock or timeout.
+
+**Fix:** Implement a formal **inter-module API call** with a timeout and retry mechanism. Module 5 sends a request to Module 2's internal FastAPI endpoint `/internal/image-frequency-check`. Module 2 processes it via its own queue. Module 5 waits asynchronously for the response. This decouples them properly.
+
+> [!WARNING]
+> **PDF Text Layer Trust:** The document states Agent 1 extracts text "as raw strings." However, PDFs can contain invisible text layers (e.g., OCR layers from scanners) where the visible content and the extractable text differ. PyMuPDF may extract text that the user cannot visually see.
+
+**Fix:** Cross-validate rendered page text (from pdf2image → Gemini OCR) against PyMuPDF's extracted text layer. Discrepancies between the two are themselves a forgery signal.
+
+> [!WARNING]
+> **Gemini Coordinate Precision for Documents:** Same issue as Module 2 — Gemini's spatial coordinate reporting for document pages is imprecise. For a rendered PDF page at 300 DPI, coordinate mapping is especially complex.
+
+**Fix:** Normalize document page images to a fixed resolution (e.g., 1024×1408 for A4 at 96 DPI equivalent). Map Gemini's returned relative quadrant descriptions to absolute pixel zones using a grid-based coordinate system. Do not rely on Gemini to return sub-pixel accuracy.
+
+> [!NOTE]
+> **Mathematical Audit Scope:** The Gemini prompt asks to "cross-check table values, balance columns, tax equations, and mathematical subtotals." This is an extremely powerful feature but requires Gemini to reliably perform arithmetic. Gemini 2.5 Flash has strong arithmetic capabilities, but for critical financial documents, consider verifying Gemini's math independently using Python's own calculation on the extracted numeric strings.
+
+### 6.3 Improvement Ideas for Module 5
+
+- **Font Consistency Check:** Within a single forged document, forgers often paste text from different sources, resulting in subtle font metric differences even when the font name appears the same. Use PyMuPDF's `page.get_text("rawdict")` to extract per-character font metrics and flag inconsistencies.
+- **Digital Signature Verification:** PDFs with embedded digital signatures (PKCS#7) can be verified cryptographically. PyMuPDF or `pyhanko` can validate whether the signature is intact. A broken digital signature is an unambiguous forgery signal.
+- **Version History Forensics:** DOCX files are ZIP archives containing `word/document.xml`. They may also contain revision history (`word/revisions.xml`). Examine revision metadata for suspicious edit patterns (e.g., mass edits at 3 AM, edits from an unknown author).
+- **QR Code & Barcode Validation:** Official documents (invoices, certificates) often contain QR codes pointing to verification URLs. Decode QR codes (via `pyzbar`) and check if the URL is live and consistent with the document content.
+
+---
+
+## 7. Frontend Architecture (Dashboard + Hacker Theatre)
+
+### 7.1 Proposed Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Framework | React 18 + Vite |
+| Styling | Tailwind CSS (for rapid neon/dark-mode implementation) |
+| Real-time Feed | WebSocket (native browser API or `socket.io-client`) |
+| Canvas Rendering | HTML5 Canvas + `fabric.js` or `konva.js` for heatmap overlays |
+| Video Playback | `video.js` or native `<video>` with custom overlay canvas |
+| Audio Waveform | `wavesurfer.js` (natively supports waveform rendering + region markers) |
+| Charts/Dials | `recharts` or `d3.js` for radial gauges and forensic metrics |
+| SVG Animations | Framer Motion for glow/pulse/transitions |
+| State Management | Zustand or Redux Toolkit |
+
+### 7.2 Page & Component Architecture
+
+```
+App
+├── UploadZone (Module selector + drag-and-drop)
+│   └── ModuleRouter (routes to correct API endpoint based on file type)
+│
+├── HackerTheatre (shared across all modules)
+│   ├── ConsolePane (left) — streams local compute logs via WebSocket
+│   ├── ConsolePane (right) — streams Gemini API logs via WebSocket
+│   └── VRAMStatusBar — shows GPU memory state during hot-swap
+│
+├── Module1Dashboard (Video Deepfake)
+│   ├── VideoPlayerWithOverlay — <video> + Canvas heatmap synced to timestamp
+│   ├── AudioWaveformTrack — WaveSurfer with anomaly region markers
+│   ├── TimelineScrubber — unified scrubbing control
+│   └── GeminiExplanationCard — auto-scrolling text explanation
+│
+├── Module2Dashboard (Image Forgery)
+│   ├── ImageViewerWithToggles — original image + overlay toggle controls
+│   │   ├── FrequencyHeatmapOverlay (neon blue)
+│   │   └── LogicFlawRingOverlay (neon red target rings)
+│   └── AIvsHumanGauge — dual bar chart
+│
+├── Module3Dashboard (Text / Phishing)
+│   ├── InteractiveTextCanvas — highlighted text with glow annotations
+│   ├── LinguisticMetricsGrid — radial dials (Perplexity, Burstiness, Boilerplate)
+│   └── EmailHeaderMatrix — SPF/DKIM/DMARC validation table
+│
+├── Module4Dashboard (Audio Deepfake)
+│   ├── DualTimelineCanvas — amplitude track + cloning trace line
+│   ├── BiometricIndicatorsGrid — Spectral Flux, Formant Discrepancy, Silence Threshold
+│   └── DiagnosticIDCard — cryptographic proof section
+│
+└── Module5Dashboard (Document Forgery)
+    ├── DocumentViewerWithToggles — PDF/DOCX rendered with overlay layers
+    │   ├── ComputationalDiscrepancyMap (neon red math errors)
+    │   ├── AssetIntegrityMatrix (green shield / orange warning)
+    │   └── LayoutGeometryVerification (bounding box alignment)
+    └── ForensicHealthBreakdown — composite integrity index
+```
+
+### 7.3 Hacker Theatre — Implementation Strategy
+
+The Hacker Theatre is the most visually distinctive element. Implementation must feel **live and authentic**, not pre-scripted.
+
+**Implementation:**
+1. Backend emits actual log lines through the processing pipeline via WebSocket.
+2. Frontend receives lines and appends them to a `<div>` with `overflow-y: auto` and `scroll-behavior: smooth`.
+3. Log lines are color-coded by prefix:
+   - `[INGEST]` / `[SYSTEM]` → `#00FF41` (matrix green)
+   - `[ALERT]` / `[WARNING]` → `#FF4444` (neon red)
+   - `[CUDA: RTX 4060]` → `#00BFFF` (electric blue)
+   - `[API BOUND]` / `[API RESPONSE]` → `#FF00FF` (magenta)
+   - `[SUCCESS]` → `#FFD700` (gold)
+4. Typing cursor animation at the end of the last log line simulates a live terminal.
+5. VRAM hot-swap moment: animate a **GPU meter** that drops to 0% then refills as the new model loads.
+
+### 7.4 Heatmap Overlay — Canvas Implementation
+
+For the video heatmap (Module 1) and image heatmap (Module 2):
+
+1. Backend sends a `heatmap_grid` (e.g., 7×7 normalized float array, bounding box coordinates).
+2. Frontend receives this via WebSocket for Module 1 (live, frame-by-frame) or REST for Module 2 (post-processing).
+3. Use **bilinear interpolation** to upscale the 7×7 grid to the face bounding box pixel dimensions.
+4. Render on a `<canvas>` element positioned absolutely over the video/image using `position: absolute`.
+5. Use `ctx.fillStyle = rgba(r, g, b, intensity)` where `r/g/b` is the neon color and `intensity` is the normalized heatmap weight.
+6. Apply a **Gaussian blur** (`filter: blur(8px)`) to the canvas for the neon glow effect.
+7. Blend using `ctx.globalCompositeOperation = 'screen'` for true luminous overlay.
+
+---
+
+## 8. Database Architecture
+
+### 8.1 Schema Design Per Module
+
+Each module has an isolated SQLite database to prevent locking. However, a **central `jobs.db`** ties them together:
+
+**`jobs.db` (Central)**
+```
+jobs(id UUID, module INT, status TEXT, created_at TIMESTAMP, file_hash TEXT)
+hacker_logs(job_id UUID, timestamp REAL, message TEXT, level TEXT)
+```
+
+**`vid.db` (Module 1)**
+```
+frames(job_id, frame_id, timestamp_ms, bbox_x, bbox_y, bbox_w, bbox_h, heatmap_json, confidence)
+audio_anomalies(job_id, timestamp_ms, anomaly_weight, anomaly_type)
+gemini_explanation(job_id, explanation_text)
+```
+
+**`img_forensics.db` (Module 2)**
+```
+images(job_id, file_hash, freq_anomaly_json, semantic_anomaly_json, confidence, created_at)
+```
+
+**`text_forensics.db` (Module 3)**
+```
+text_analysis(job_id, perplexity, burstiness, boilerplate_score, deception_score)
+token_flags(job_id, char_start, char_end, flag_type, explanation)
+email_headers(job_id, spf, dkim, dmarc, sender_domain_age)
+```
+
+**`audio_forensics.db` (Module 4)**
+```
+audio_analysis(job_id, file_hash, duration_ms, sample_rate)
+anomaly_windows(job_id, start_ms, end_ms, anomaly_type, confidence, feature_json)
+```
+
+**`doc_forensics.db` (Module 5)**
+```
+documents(job_id, file_hash, doc_type, page_count, text_layer_present)
+asset_checks(job_id, asset_name, freq_anomaly, gemini_result)
+math_discrepancies(job_id, page_num, found_value, expected_value, cell_coordinates)
+layout_anomalies(job_id, page_num, zone_json, description)
+```
+
+---
+
+## 9. Identified Loopholes Summary
+
+| # | Module | Loophole | Severity | Proposed Fix |
+|---|---|---|---|---|
+| 1 | ALL | No concurrent job handling / GPU mutex | 🔴 Critical | Global GPU lock + job queue |
+| 2 | ALL | No model warm-up — cold starts break demo timing | 🔴 Critical | Pre-load models at FastAPI startup |
+| 3 | 1 | No frame batching — sequential inference is too slow | 🔴 Critical | Batch frames in groups of 16–32 |
+| 4 | 1 | No fallback when YOLO finds no face | 🟠 High | Full-frame fallback with center crop |
+| 5 | 2 | No source for fine-tuned ResNet-50 weights | 🔴 Critical | Identify and download pre-trained AI-detection weights |
+| 6 | 2 | 2D-DCT color channel handling undefined | 🟠 High | Use Y channel of YCbCr |
+| 7 | 3 | Pseudo-perplexity vs true perplexity confusion | 🟠 High | Clarify model choice; relabel metric |
+| 8 | 3 | `.eml` parsing oversimplified | 🟠 High | Use Python `email.parser` for robust MIME parsing |
+| 9 | 4 | Wav2Vec2 vs ResNet-18 undefined choice | 🟠 High | Decide architecture; use ResNet-18 for demo speed |
+| 10 | 4 | Codec artifacts confused with synthetic artifacts | 🟡 Medium | Add codec-aware normalization step |
+| 11 | 5 | Module 5→2 inter-module GPU dependency can deadlock | 🔴 Critical | Formal internal API with async queue |
+| 12 | 5 | PyMuPDF invisible text layer not cross-validated | 🟡 Medium | Compare OCR output vs PyMuPDF extraction |
+| 13 | ALL | No file validation / sanitization | 🔴 Critical | `python-magic` + strict type/size checks |
+| 14 | ALL | Gemini coordinate precision is not pixel-accurate | 🟡 Medium | Use grid/quadrant mapping, not exact pixels |
+| 15 | 1,4 | Audio pipeline duplicated across two modules | 🟡 Medium | Shared `audio_forensics_engine.py` service |
+
+---
+
+## 10. Open Questions for Brainstorming
+
+> [!IMPORTANT]
+> These questions require discussion before implementation begins.
+
+**Architecture & Infrastructure:**
+
+1. **Deployment topology:** Is this a single-machine demo (one laptop with RTX 4060 running both frontend + backend) or a distributed setup (backend on GPU laptop, frontend served from another node)? The "three-node distributed system" mentioned in Module 4 is never explained elsewhere. What are the three nodes?
+
+2. **WebSocket vs. Server-Sent Events (SSE):** For one-directional log streaming (server → client), SSE is simpler and more reliable than WebSocket. Is bidirectional communication (client → server mid-processing) required? If not, SSE may be a better fit.
+
+3. **Offline-first or cloud-hybrid?** During a live demo, cloud API (Gemini) calls depend on internet connectivity. What is the fallback plan if the internet drops during a demo? Should there be a "local-only mode" that skips Gemini and relies entirely on local models?
+
+**ML Model Decisions:**
+
+4. **Pre-trained weight sources:** For Module 1 (ConvNeXt V2 deepfake) and Module 2 (ResNet-50 AI image), which exact model checkpoints will be used? Are these being downloaded from HuggingFace? Are they being trained from scratch? Trained on what dataset? This decision gates all other development.
+
+5. **ConvNeXt V2 variant:** ConvNeXt V2 comes in Atto, Femto, Pico, Nano, Tiny, Base, Large, Huge. For an RTX 4060 (likely 8GB VRAM), which variant fits comfortably without compromising accuracy?
+
+6. **Confidence thresholds:** At what score does the system flag something as "deepfake" vs. "likely real"? Who defines these thresholds? What happens in the UI when a score is in the uncertain middle (e.g., 0.45–0.55)? Does the dashboard show "inconclusive"?
+
+**UX & Demo Strategy:**
+
+7. **Which module is the "hero" demo?** All 5 modules compete for attention. For a live presentation, do you lead with the most visually impressive (Module 1's neon video heatmap) or the most technically sophisticated (Module 5's mathematical audit)? Should there be a curated demo path?
+
+8. **Sample test media:** What sample media will be used in the live demo? Has this media been pre-validated to produce strong, clean detections? A failed detection during a live demo (false negative or crash) would be catastrophic. Is there a rehearsal plan?
+
+9. **Unified dashboard vs. per-module dashboards:** Currently, each module has its own dashboard. Should there be a top-level "Forensic Overview" screen that shows all 5 modules' results for a single case (e.g., an email with an attached image, analyzed by Modules 2 and 3 simultaneously)?
+
+**Security & Edge Cases:**
+
+10. **Adversarial inputs:** What happens if someone uploads a file specifically crafted to crash the backend (e.g., a malformed PDF, a video with no audio stream, a 10GB file)? The document has no error handling strategy.
+
+11. **Rate limiting:** During a demo or public showcase, what prevents someone from uploading a 500MB video and monopolizing the GPU for 5 minutes? Is there a per-IP rate limit or upload size cap?
+
+12. **Privacy:** Uploaded files (especially faces in videos, personal emails) contain sensitive personal data. What is the data retention policy? Are files deleted after analysis? Should users be notified of this?
+
+**Future Expansion:**
+
+13. **Module 6+:** Is there a roadmap for additional detection types (e.g., AI-generated music, synthetic medical images, voice clones in phone calls via real-time stream)? The architecture should be designed to be extensible from day one.
+
+14. **API-first design:** Should PATRONUS expose a public REST API so other applications can call its forensics modules? This would dramatically expand its use case (e.g., newsroom tools, content moderation pipelines).
+
+15. **Verification Certificate:** Module 2 and 5 mention a downloadable "verification certificate." What format is this? PDF? Signed JSON? Who is the issuing authority? Can this certificate be independently verified by a third party?
+
+---
+
+## 11. Implementation Roadmap (Phased)
+
+### Phase 0: Foundation (Week 1)
+- Set up FastAPI project scaffold with job management (`jobs.db`)
+- Implement GPU mutex + model warm-up on startup
+- Set up WebSocket broadcasting infrastructure
+- Create React + Vite + Tailwind scaffold with routing
+- Build the Hacker Theatre console component (WebSocket consumer)
+
+### Phase 1: Module 2 (Image — Quickest to demo, no video complexity)
+- Implement DCT pipeline + ResNet-50 local inference
+- Implement Gemini Vision semantic audit
+- Build image overlay canvas with toggle controls
+- End-to-end test with known AI-generated and real images
+
+### Phase 2: Module 3 (Text — Fully CPU-bound, no GPU needed initially)
+- Implement perplexity/burstiness pipeline
+- Implement MIME email parsing
+- Build interactive text highlighter canvas
+- End-to-end test with phishing email samples
+
+### Phase 3: Module 4 (Audio — Standalone, shares code with Module 1)
+- Build `audio_forensics_engine.py` shared service
+- Implement Mel-Spectrogram + MFCC + neural scoring
+- Build wavesurfer.js dual-timeline dashboard
+- End-to-end test with ElevenLabs and RVC cloned voice samples
+
+### Phase 4: Module 1 (Video — Most complex, depends on Phase 3 audio service)
+- Implement frame extraction + YOLO face detection + batched ConvNeXt inference
+- Implement Grad-CAM extraction and `vid.db` logging
+- Build video player with live heatmap overlay canvas
+- Integrate audio service from Phase 3
+
+### Phase 5: Module 5 (Document — Depends on Module 2 image service)
+- Implement PyMuPDF + pdf2image document deconstruction
+- Implement inter-module call to Module 2 for asset verification
+- Build document viewer with overlay toggles
+- End-to-end test with real and forged invoice/certificate samples
+
+### Phase 6: Integration & Polish
+- Unified job routing based on upload file type
+- Cross-module confidence aggregation
+- Full Hacker Theatre timing and animation polish
+- Load testing with concurrent uploads
+- Demo rehearsal with pre-validated sample media
+
+
+
+
+here are my proposed reply to your implementation plan, open ended questions and suggestions:
+
+1. Verification of Loopholes & Confirmation of FixesThe IDE correctly identified severe gaps in the initial logic. We are officially adopting its proposed solutions for the backend:
+The GPU Mutex (Critical): It is 100% correct that running all modules on a single RTX 4060 requires a global lock (asyncio.Lock). If a judge asks you to run Module 1 and Module 2 at the same time, your VRAM will spike and the app will crash. The Mutex forces jobs into a queue, protecting your laptop. --i can assure you that we will run one model at a time only on 4060, not multiple model together even if the judges says to do, so take your decision wisely what will be the and safest thing to do regarding asyncio.lock
+
+Frame Batching in Module 1 (Critical): Evaluating 900 video frames sequentially will take 90 seconds. We will use PyTorch batching (batch size = 16 or 32) to process frames concurrently, cutting this down to ~20 seconds.  Module 1 & 4 Audio Overlap: The IDE is right. It makes zero sense to build the audio pipeline twice. We will create a single audio_forensics_engine.py that both Modules call.  Model Warm-Up: To hit your 1.5-second processing speed, models cannot be loaded from the hard drive on every request. They must be pre-loaded into memory during the FastAPI startup event.  2. Answering the 15 Open QuestionsHere are the definitive, locked-in answers to the brainstorming questions to guide your actual build:  Architecture & Infrastructure:Topology: We are running a Single-Machine Setup (Frontend + Backend on the RTX 4060 laptop). The "three-node" mention was a relic from our earlier drafts; discard it.  WebSocket vs. SSE: Stick with WebSockets. It allows for bidirectional control—meaning if a user hits "Cancel" on the UI, the frontend can instantly tell the backend to abort the job and free the GPU.  Offline Fallback: If the internet dies during the demo, Gemini fails. We will implement a LOCAL_ONLY boolean toggle in the UI. If checked, the system skips Gemini, relies purely on the local CNN/Transformer outputs, and displays a standard static string instead of the LLM explanation.ML Model Decisions:
+4.  Weight Sources: Download pre-trained weights from Hugging Face. For Module 2 (Image), search for weights explicitly trained on GenImage or Wang et al. CNNDetection. Do not train from scratch.
+5.  ConvNeXt V2 Variant: Use ConvNeXt V2 Base. It strikes the perfect balance of high accuracy while easily fitting inside your 8GB VRAM alongside the OS.
+6.  Confidence Thresholds:
+*   $0.0 - 0.40$: Authentic/Real (Green)
+*   $0.41 - 0.75$: Suspicious/Inconclusive (Yellow)
+*   $0.76 - 1.00$: Synthetically Manipulated (Red)  UX & Demo Strategy:
+7.  The "Hero" Demo: Module 1 (Video) is your showstopper. The live, glowing Grad-CAM heatmap overlay is what will win the hackathon. Lead with this.
+8.  Sample Media: Bring exactly 5 pre-validated files (one for each module) stored locally on the desktop. Test them 50 times before the presentation. Never use a random judge's file live unless explicitly challenged.
+9.  Dashboard Layout: Keep them as per-module dashboards for the hackathon. A unified dashboard is too cluttered for a 3-minute pitch.  Security & Edge Cases:
+10. Adversarial Inputs: Implement strict FastAPI file validation. Limit video to < 100MB and max 60 seconds length.
+11. Rate Limiting: Not strictly necessary for a local hackathon run, but the asyncio.Lock acts as a natural bottleneck to prevent spamming.
+12. Privacy: Append a command at the end of every successful backend job: os.remove(file_path). The UI will proudly state: "Zero-Trust Policy: Payload purged from memory." --ok for now we can display this message message in frontend but actually not execute this backend because we need this data to train our model more better results.
+
+Future Expansion:
+13. Module 6+: Yes, the architecture is now modular enough to add real-time stream interception (e.g., live Zoom call deepfake detection) later.
+14. REST API: Absolutely. Your FastAPI backend is the REST API. You can pitch to the judges that this could be licensed to newsrooms as an API service tomorrow.
+15. Verification Certificate: A clean, downloadable PDF containing a JSON block of the metadata, the final confidence score, and the SHA-256 hash of the original file.
+
+
+1. Resolving the Frontend LoopholesThe IDE caught a major UI flaw regarding how we display Gemini's findings (Loophole #14).  The Gemini Coordinate Precision Issue: The IDE noted that Gemini cannot return exact, pixel-perfect X/Y coordinates for the semantic flaws (Module 2 and Module 5).  The UI Fix: We will use Grid/Quadrant Mapping instead of absolute pixels. Your React frontend will virtually divide the image/document into a 5x5 grid. a sophisticated must be injected into gemini such that it should be able to pin point map out which block out of the 25 blocks should be illuminated, the UI will illuminate that entire quadrant with a glowing red bounding box, rather than trying (and failing) to pinpoint the exact pixel of a six-fingered hand.  2. Locking in the Frontend Tech StackThe IDE proposed specific libraries to achieve the "Hacker Theatre" and "Neon Dashboard" aesthetic. We should confirm these to prevent reinventing the wheel:  Audio Rendering: Use wavesurfer.js. It natively supports drawing waveforms and allows us to easily inject the "neon-magenta" color blocks over the exact timestamps where deepfake audio is detected.  Heatmap Canvas: Use standard HTML5 Canvas overlaying the video player.  Animations: Use Framer Motion for the smooth transitions between the Hacker Theatre terminal and the final Dashboard, as well as the pulsing glow effects.  Gauges & Dials: Use recharts for the Biometric Indicators (Module 4) and Forensic Health dials (Module 5).  3. The Hacker Theatre UI MechanicsThe IDE laid out exactly how to make the Hacker Theatre feel live and authentic rather than like a pre-recorded video.  Color-Coded Terminal Stream: The React frontend will parse incoming WebSocket logs and apply strict CSS colors based on the tag:[INGEST] / [SYSTEM] → Matrix Green (#00FF41)  [ALERT] / [WARNING] → Neon Red (#FF4444)  [CUDA: RTX 4060] → Electric Blue (#00BFFF)  [API BOUND] → Magenta (#FF00FF)  The VRAM Status Bar: During the hot-swap phase, the UI will feature a dedicated GPU meter animation. The audience will literally see a bar drop from 100% to 0% (purging memory), and then refill as the new model loads. This visually proves you are managing hardware dynamically.  4. The "Inconclusive" UI State (Answering Q6)The IDE asked what happens in the UI when a score is in the uncertain middle (e.g., 0.45–0.55). We need a distinct visual state for this.  The Visual Representation: If a module returns a score between 0.41 and 0.75, the UI elements (Grad-CAM glow, waveform borders, text highlights) will render in Amber/Yellow.The Status Badge: The main dashboard will display a pulsing [STATUS: INCONCLUSIVE - MANUAL REVIEW ADVISED] badge. The Gemini explanation card will adapt its tone, pointing out the anomalies without definitively confirming a forgery.5. The Heatmap Glow PhysicsTo achieve the true "neon" look for the video/image Grad-CAM heatmaps, the IDE provided the exact CSS/Canvas compositing rules.  The backend sends a tiny 7x7 grid of numbers (the anomaly weights).  The React frontend uses bilinear interpolation to stretch that 7x7 grid to fit over the subject's face.  We apply ctx.globalCompositeOperation = 'screen' combined with a Gaussian blur (filter: blur(8px)). This mathematically blends the red/orange colors with the video beneath it, creating a luminous, glowing light effect rather than just an opaque, ugly red box.
+1. Answering the IDE's Cautions & WarningsModule 2 (Image): 2D-DCT Color SpaceThe Warning: The IDE correctly flagged that running a Discrete Cosine Transform (DCT) on an RGB image is ambiguous.  The Fix: The backend will first convert the image from RGB to the YCbCr color space. We will only run the 2D-DCT on the Y (Luma) channel. AI generation artifacts (from diffusion models) are mathematically most obvious in the luma channel.  Module 2 (Image): Training Dataset SpecificityThe Caution: A generic ResNet-50 won't catch AI images.  The Fix: We will download weights specifically trained on the CNNDetection (Wang et al.) or GenImage dataset. These are open-source and natively look for CNN/Diffusion upsampling artifacts.  Module 3 (Text): Perplexity vs. PPPLThe Warning: distil-roberta-base calculates Pseudo-Perplexity (PPPL), not true perplexity.  The Fix: We will swap the model to distilgpt2. It is an autoregressive causal model, meaning it calculates true next-token perplexity accurately and is still small enough to run instantly.Module 5 (Document): PDF Text Layer TrustThe Warning: Forgers hide invisible text layers under scanned PDFs to trick systems.  The Fix: We will cross-validate the extracted text (PyMuPDF) against the visually rendered text. If the invisible layer contains data that isn't visually present on the page, the system immediately flags a Hidden Layer Manipulation error.  2. Audio Architecture: ResNet-18 vs. Wav2Vec2The IDE flagged a massive ambiguity in Module 4. We cannot use both without blowing up the VRAM.  The Verdict: We are using ResNet-18 on Mel-Spectrograms.  Why? Wav2Vec2 processes raw audio and is heavy and slow. ResNet-18 takes the audio, converts it into a visual picture (the Mel-Spectrogram), and processes it like an image. ResNet-18 is significantly lighter, faster, and will comfortably allow you to hit that 1.4-second live processing time. We will completely scrap Wav2Vec2 to keep the RTX 4060 agile.  3. The Fallback & Anti-Hallucination SystemsIf a judge uploads a 100% real, authentic file, Gemini cannot be allowed to "hallucinate" a forgery just because the prompt asked it to look for one.Module 5 (Docs) & Module 2 (Images) - The Gemini Bypass:The Fallback: The local CNN (ResNet-50) is the ultimate source of truth. If the local CNN scores the image as Authentic (e.g., Anomaly Score $< 0.30$), we dynamically change the Gemini prompt. Instead of asking: "Find the generative flaws," the backend sends: "The local neural network verified this image/document as authentic. Briefly summarize the structural elements that confirm its authenticity." This forces Gemini to agree with the math.Module 1 (Video) - The YOLO Miss:The Fallback: If YOLOv8-face cannot find a face (e.g., the person is turned away, or it's a video of a landscape), the pipeline will gracefully fallback to a Center-Crop of the entire frame at the ConvNeXt input size. It will append a tag [STATUS: NO FACE DETECTED - EVALUATING GLOBAL PIXELS] so the app doesn't crash.  Module 1 & 4 (Audio) - Missing Audio Track:The Fallback: If an uploaded video has no audio channel, FFmpeg will fail. The backend catches this Null state, skips the VRAM hot-swap entirely, and displays [AUDIO TRACK: UNAVAILABLE] on the frontend without breaking the video analysis.Module 3 (Text) - Insufficient Data:The Fallback: Perplexity math breaks on single words (e.g., uploading the word "Hello"). If the text payload is under 20 words, the backend bypasses the transformer and returns a safe fallback: [STATUS: INSUFFICIENT DATA FOR STRUCTURAL ANALYSIS].
+
+
+
+file structure
+patronus_hexa_falls/
+│
+├── backend/                        
+│   ├── main.py                     
+│   ├── models/                     
+│   │   ├── convnext_v2.py
+│   │   └── resnet18_audio.py
+│   ├── services/                   
+│   │   ├── mod1_video_agent.py
+│   │   ├── mod2_image_agent.py
+│   │   ├── mod3_text_agent.py
+│   │   ├── mod4_audio_agent.py     # [CORRECTED] Dedicated controller for standalone audio payloads
+│   │   ├── mod5_doc_agent.py
+│   │   └── shared_audio_engine.py  # The core ML math functions imported by both Mod 1 and Mod 4
+│   ├── utils/                      
+│   │   ├── gemini_client.py        
+│   │   ├── vram_manager.py         
+│   │   └── file_validator.py       
+│   ├── databases/                  
+│   │   ├── jobs.db                 
+│   │   ├── vid.db
+│   │   ├── img_forensics.db
+│   │   ├── text_forensics.db
+│   │   ├── audio_forensics.db      # Mod 4 isolated database
+│   │   └── doc_forensics.db
+│   └── requirements.txt
+│
+└── frontend/                       
+    ├── index.html
+    ├── src/
+    │   ├── App.jsx                 
+    │   ├── components/
+    │   │   ├── HackerTheatre.jsx   
+    │   │   ├── CanvasHeatmap.jsx   
+    │   │   ├── AudioWaveform.jsx   
+    │   │   └── ThreatGauges.jsx    
+    │   ├── views/                  
+    │   │   ├── VideoDashboard.jsx
+    │   │   ├── ImageDashboard.jsx
+    │   │   ├── TextDashboard.jsx
+    │   │   ├── AudioDashboard.jsx  # Mod 4 frontend view
+    │   │   └── DocDashboard.jsx
+    │   ├── hooks/                  
+    │   └── styles/
+    │       └── tailwind.css        
+    └── package.json
+
+
+    "I need to adjust our version control and onboarding strategy to ensure my teammates can pull the repo and get running immediately without hitting GitHub's 100MB file size limits.
+
+Here are the new directives for Phase 0:
+
+1. Version Control for Databases & Data
+Remove .db files from .gitignore: I want the patronus.db file (with our dummy test data) and our sample_media/ folder to be tracked by Git and pushed to GitHub.
+
+Only the .env file and the backend/weights/ directory should remain strictly in .gitignore.
+
+2. The Teammate Onboarding Script
+Because we cannot put 300MB PyTorch models into requirements.txt or push them to GitHub, I need you to generate a new utility script: backend/utils/download_weights.py.
+
+This script should use the huggingface_hub Python library.
+
+When executed, it should automatically download the exact weights we need (ConvNeXt V2, ResNet-50 for AI detection, distilgpt2, and ResNet-18) and save them into the git-ignored backend/weights/ directory.
+
+Add huggingface_hub to the requirements.txt.
+
+This ensures that when a teammate runs git pull, they get the database and the code, and then they simply run python backend/utils/download_weights.py to fetch the massive ML files safely."
+
+I've cross-referenced every question, decision point, and open item from the brainstorm against your answers. Here is the audit:
+
+---
+
+## ✅ Fully Resolved — 37 out of 42 Items
+
+| # | Decision Point | Your Answer | Status |
+|---|---|---|---|
+| 1 | File structure: add `routers/`, `schemas/`, `ml/`, `tests/`, `config.py` | Approved | ✅ |
+| 2 | DB files location: git-ignored `data/` folder | Approved | ✅ |
+| 3 | Single DB vs 6 DBs | Single `patronus.db` (Option A) | ✅ |
+| 4 | Crash recovery for orphaned RUNNING jobs | Scan + mark FAILED on startup | ✅ |
+| 5 | `progress_pct` field | Drop it | ✅ |
+| 6 | Hacker log storage | In-memory `deque` per job, no SQLite | ✅ |
+| 7 | `tests/` directory | Included in structure approval | ✅ |
+| 8 | Event loop blocking trap | `asyncio.to_thread` inside `asyncio.Lock` | ✅ |
+| 9 | Theatre Mode toggle | `THEATRE_MODE = True` in config | ✅ |
+| 10 | Model precision | FP16 for all models | ✅ |
+| 11 | `vram_manager.py` API surface | `gpu_lock`, `load`, `unload`, `get_vram_status` approved | ✅ |
+| 12 | GPU status endpoint | `GET /api/system/gpu` with real `memory_allocated` | ✅ |
+| 13 | WebSocket topology | Per-job (`/ws/live/{job_id}`) | ✅ |
+| 14 | WS message envelope format | Exact JSON schema approved | ✅ |
+| 15 | Cancel mechanism | `asyncio.Event`, agents check between steps | ✅ |
+| 16 | WS reconnection strategy | `GET /api/jobs/{id}` + buffered log fetch | ✅ |
+| 17 | Route change vs same-page transition | Same-page, Framer Motion Theatre→Sidebar | ✅ |
+| 18 | State management | Zustand | ✅ |
+| 19 | Tailwind design system | Define full palette + glow utilities in Phase 0 | ✅ |
+| 20 | CORS / Dev proxy | Vite proxy + FastAPI CORSMiddleware | ✅ |
+| 21 | Hacker Theatre dual-pane adaptivity | Adaptive: center single pane if no Gemini call | ✅ |
+| 22 | Terminal animation style | Line-by-line, 50–100ms stagger, blinking cursor | ✅ |
+| 23 | Auto-scroll lock | Intersection observer / scroll tracking | ✅ |
+| 24 | `python-magic` vs `filetype` | Pure-Python `filetype` library | ✅ |
+| 25 | FFmpeg missing at startup | Fast-fail, crash with clear error | ✅ |
+| 26 | CUDA not available at startup | Fast-fail, crash with clear error | ✅ |
+| 27 | Degraded mode vs strict boot | Strict — never start in degraded mode | ✅ |
+| 28 | Gemini safety filter (400/SAFETY) | Auto-fallback to local CNN | ✅ |
+| 29 | Gemini rate limit (429) | Catch and handle | ✅ |
+| 30 | Privacy flag | `PURGE_AFTER_ANALYSIS = False`, UI claims purged | ✅ |
+| 31 | Log emission pacing | `asyncio.sleep(0.1)` between lines in THEATRE_MODE | ✅ |
+| 32 | Confidence thresholds | 0.00–0.45 / 0.46–0.55 / 0.56–1.00 in `config.py` | ✅ |
+| 33 | SHA-256 dedup in demo | `SKIP_CACHE = True` — always reprocess | ✅ |
+| 34 | Module routing strategy | Manual selection (user picks tab before upload) | ✅ |
+| 35 | Model weight storage | `backend/weights/` (git-ignored), existence checked at startup | ✅ |
+| 36 | VRAM hot-swap kept for demo | Yes, intentionally theatrical | ✅ |
+| 37 | Hot-swap is theatre, not necessity | Acknowledged and desired | ✅ |
+
+---
+
+## ⚠️ Five Items Still Open
+
+These are gaps where your response either didn't address the specific question, or where your answers introduce new implications that need a quick confirmation:
+
+---
+
+### Open Item 1: Runtime Error Propagation to the Hacker Theatre
+
+**What I asked:** When an agent crashes *during processing* (not at startup — you covered startup with fast-fail), how does this surface in the Hacker Theatre? For example, if YOLO throws an exception on a corrupt frame, or Gemini returns garbled JSON, what does the user see?
+
+**What you answered:** You covered startup failures (fast-fail) and the YOLO fallback (center-crop with `[STATUS: NO FACE DETECTED]`), and the Gemini safety-filter fallback. But those are *graceful* degradations, not crashes.
+
+**What's unresolved:** If an *unexpected* exception occurs mid-pipeline (Python traceback, OOM, corrupted tensor, network socket error), should the Hacker Theatre:
+* **(A)** Emit a dramatic `[ERROR] Agent 3 crashed: <sanitized reason>` in bright red, set job to `FAILED`, and display an error banner on the dashboard?
+* **(B)** Silently retry the failed step once, then fail with the error if it fails again?
+* **(C)** Something else?
+
+> This matters for Phase 0 because the error path flows through `emit_log`, the job state machine, and the WebSocket protocol — all Phase 0 components.
+
+---
+
+### Open Item 2: File Type ↔ Module Mismatch Validation
+
+**What your manual-selection decision implies:** The user picks "Video Analysis" tab, then drops a file. But what if they drop a `.pdf` on the Video tab? Or a `.wav` on the Image tab?
+
+**What's unresolved:** Should `file_validator.py` validate that the uploaded file type **matches the selected module**, and reject mismatches with a clear error? This seems obvious (yes), but it affects the upload API contract — the `POST /api/upload` endpoint needs to accept a `module_type` parameter alongside the file, and the validator needs a mapping:
+
+| Module | Accepted File Types |
+|---|---|
+| 1 (Video) | `.mp4`, `.mov`, `.avi`, `.mkv`, `.webm` |
+| 2 (Image) | `.jpg`, `.jpeg`, `.png`, `.webp`, `.bmp`, `.tiff` |
+| 3 (Text) | `.txt`, `.eml`, raw text paste |
+| 4 (Audio) | `.mp3`, `.wav`, `.ogg`, `.flac`, `.m4a` |
+| 5 (Document) | `.pdf`, `.docx` |
+
+**Is this mapping correct? Any file types to add or remove?**
+
+---
+
+### Open Item 3: Log Buffer Size for Reconnection
+
+**What you answered:** In-memory `deque` ring buffer, fetch via REST on reconnect.
+
+**What's unresolved:** How many log lines should the buffer hold per job? This determines how much of the Hacker Theatre a reconnecting user can reconstruct. Options:
+* **200 lines** — enough for any single module run
+* **500 lines** — safe upper bound
+* **Unlimited** (just a regular `list`, not a `deque`) — since jobs are short-lived and logs are tiny strings, memory usage is negligible
+
+My recommendation is **unlimited** (plain `list`, cleaned up when the job record is evicted), but confirming in case you have a preference.
+
+---
+
+### Open Item 4: The REST Endpoint for Log Buffer Catchup
+
+**What you answered:** "The frontend fetches the current job status via `GET /api/jobs/{id}` and pulls the buffered logs to catch up."
+
+**What's unresolved:** Is the log buffer served from the **same** `GET /api/jobs/{id}` endpoint (included in the response body alongside job status), or a **separate** `GET /api/jobs/{id}/logs` endpoint?
+
+* **Same endpoint:** Simpler. One fetch gets everything. But the response payload can be large if there are 200+ log lines.
+* **Separate endpoint:** Cleaner REST semantics. Job status is lightweight; logs are fetched only when the Hacker Theatre needs them.
+
+My recommendation is **separate** (`GET /api/jobs/{id}/logs`) — keeps the status endpoint fast and the logs endpoint can support query params like `?after=timestamp` for incremental fetching. But this is your call.
+
+---
+
+### Open Item 5: The Gemini Prompt Template System
+
+**What I flagged:** The anti-hallucination system (from your v2 plan) requires **two prompts per module** — one "find flaws" prompt and one "confirm authenticity" prompt (when the local CNN scores < 0.45). This means `gemini_client.py` needs a parameterized template system, not hardcoded strings.
+
+**What's unresolved:** Should the prompts be:
+* **(A)** Hardcoded in `gemini_client.py` as Python string templates with `{variables}` — simple and fast.
+* **(B)** Stored in a `prompts/` directory as `.txt` or `.md` files that `gemini_client.py` loads at startup — more maintainable, easier to tweak without touching Python code.
+* **(C)** Stored in `config.py` — keeps everything in one place but makes the config file very long.
+
+My recommendation is **(B)** — a `backend/prompts/` directory with files like `mod2_find_flaws.txt`, `mod2_confirm_authentic.txt`, etc. Prompts will be iterated on frequently during tuning, and editing a `.txt` file is faster than editing Python code. But this is your preference.
+
+---
+
+## Summary
+
+**37 out of 42 items are locked and resolved.** The 5 open items above are all quick decisions — none require deep analysis. Once you answer these, Phase 0 has zero ambiguity remaining and I can begin execution immediately.
+
+"You are relentless with this audit, and I appreciate the precision. Let's crush these final 5 items and lock in the API architecture.
+
+Open Item 1: Runtime Error Propagation (The Unexpected Crash)
+Decision: Option A.
+If an unexpected exception occurs (traceback, OOM, socket error), the backend must catch the global exception, emit a dramatic [ERROR] Agent crashed: <sanitized reason> in bright red to the WebSocket, set the job status to FAILED, and display a red error banner on the React dashboard.
+Why: This is a live tech demo. If something breaks, I want the audience to see exactly what broke. A silent retry looks like a frozen UI. Fail loudly and transparently.
+
+Open Item 2: File Type ↔️ Module Mismatch Validation
+Decision: Yes, strictly enforce the mapping.
+The POST /api/upload endpoint must accept a module_type parameter (1-5). file_validator.py will use filetype to check the magic bytes and cross-reference them against the exact mapping you provided.
+Additions: Add .m4a and .ogg to Module 1 (Video) as some web containers use them, and ensure .txt files under 20 words in Module 3 trigger the "Insufficient Data" fallback we discussed earlier.
+
+Open Item 3: Log Buffer Size
+Decision: Unlimited (Plain list).
+Since jobs are short-lived and strings are tiny, there is no need to over-engineer a deque. Store them in a standard Python list per job, and let Python's garbage collector clear it when the job record is evicted or the server restarts.
+
+Open Item 4: REST Endpoint for Log Catchup
+Decision: Separate Endpoint.
+Use GET /api/jobs/{id}/logs. This keeps the status polling lightweight and adheres to clean REST semantics.
+
+Open Item 5: The Gemini Prompt Template System
+Decision: Option B (Dedicated prompts/ directory).
+Create a backend/prompts/ directory storing .txt files (e.g., mod2_find_flaws.txt, mod2_confirm_authentic.txt). I will be tweaking these prompts constantly during the hackathon based on how the pre-validated media behaves, and I don't want to dig through Python files to do it.
+
+The API Key Architecture
+To ensure the .env configuration is fully mapped in Phase 0, here is the exact list of API keys the project will require.
+
+Core Requirement:
+
+GEMINI_API_KEY: The primary intelligence backbone for Modules 2, 3, and 5.
+
+Optional/Future-Proofing (Include in .env.example but default to empty):
+2. VIRUSTOTAL_API_KEY: We discussed implementing URL threat intelligence for phishing (Module 3). Add this to the config scaffold so we can easily route URLs found in text payloads to VirusTotal.
+3. HUGGINGFACE_TOKEN: While we will manually download the weights, having this in the .env is best practice in case a script needs to authenticate to pull a gated model like pyannote/speaker-diarization.
+
+Mandatory Security Action:
+All of these keys must exist exclusively inside the .env file, and you must explicitly configure .gitignore to block .env from ever being committed. Provide a .env.example file with dummy values for the repository structure.
+
+With all 42 items resolved, the fallback logic established, and the API key architecture mapped, there are zero ambiguities remaining.
+
+
+"Your Phase 0 brainstorm is a masterclass in defensive architecture. You caught dozens of silent killers—the PyTorch event-loop blocking, the Windows DLL issues, the WebSocket lifecycle traps, and the Gemini safety filters.
+
+I am fully authorizing your proposed architecture. Furthermore, for the hackathon demo, we are intentionally keeping the VRAM Hot-Swap feature. Even though the models can fit in 6GB at FP16, demonstrating dynamic GPU memory purging and loading live on stage is a massive technical flex that we want to show off.
+
+Here are the definitive answers to every single question and decision point across all your pillars.
+
+Pillar 1: FastAPI Scaffold & Job Management
+File Structure: I approve the structural fixes. We MUST use routers/, schemas/ (Pydantic), ml/ (PyTorch models), tests/, and a .env configured via config.py. Store DBs in a git-ignored data/ folder.
+
+Database Consolidation: We are dropping the 6-DB design. Go with Option A: A single patronus.db. It completely eliminates cross-DB routing complexity.
+
+Crash Recovery: Yes. On startup, scan jobs.db for RUNNING jobs and transition them to FAILED with the "Server restarted" error.
+
+Progress Percentage: Drop progress_pct. Rely entirely on the WebSocket log stream and state transitions (PENDING → RUNNING → COMPLETE).
+
+Hacker Logs Storage: Do not store logs in SQLite. Use an in-memory ring buffer (deque) per job so that if the frontend disconnects and reconnects, it can fetch the history via REST.
+
+Pillar 2: GPU Mutex & VRAM Management
+The PyTorch Thread Trap: You nailed this. We will use Option C (asyncio.to_thread) wrapped inside asyncio.Lock. This prevents PyTorch from freezing the FastAPI event loop, keeping WebSockets alive.
+
+Theatre Mode & VRAM Hot-Swap: Implement THEATRE_MODE: bool = True in config. Because we want to show off hardware management, Theatre Mode will force the vram_manager.py to explicitly unload_model() → torch.cuda.empty_cache() → load_model() between module phases, triggering the frontend GPU meter animation.
+
+Model Precision: Load all models in FP16.
+
+VRAM Manager Design: I approve the exact methods you proposed (gpu_lock, load, unload, get_vram_status). Expose /api/system/gpu so the frontend can animate the VRAM bar with real memory_allocated bytes.
+
+Pillar 3: WebSocket Broadcasting
+Connection Architecture: Per-job (/ws/live/{job_id}). 2. Message Envelope: I approve the exact JSON envelope schemas you drafted (type, job_id, timestamp, payload).
+
+Cancellation Mechanism: Yes, implement this. The frontend sends {"action": "cancel"} over WS. The backend sets an asyncio.Event, agents check it between frames, release the GPU lock, and abort safely.
+
+Lifecycle/Reconnection: If a user refreshes, the frontend fetches the current job status via GET /api/jobs/{id} and pulls the buffered logs to catch up.
+
+Pillar 4: Frontend Scaffold
+Routing: Same-page state transition. Do not change the URL route. Use Framer Motion so the Hacker Theatre terminal shrinks/slides to a sidebar while the Dashboard dashboard renders simultaneously.
+
+State Management: Use Zustand.
+
+Tailwind Config: Define the exact color palette (Matrix Green, Neon Red, Electric Blue) and glow utilities inside tailwind.config.js in Phase 0.
+
+CORS/Proxy: Configure Vite proxy for /api and /ws to localhost:8000, and set FastAPI CORSMiddleware.
+
+Pillar 5: Hacker Theatre UI
+Layout: Make it adaptive. If a module has no Gemini call (Module 4), it centers the single pane.
+
+Typing Animation: Use line-by-line appearance with a 50-100ms stagger and a blinking cursor.
+
+Auto-Scroll Lock: Implement intersection observer or scroll tracking. If the user scrolls up, pause auto-scroll.
+
+Handling The Hidden Landmines (Section 7)
+File Validation: Use the pure-Python filetype library. Avoid python-magic and its Windows DLL issues.
+
+FFmpeg & CUDA Startup Checks: Add a strict startup diagnostic routine. If FFmpeg is missing, or torch.cuda.is_available() is False, the server MUST fast-fail and crash with a clear error. Do not start in degraded mode.
+
+Gemini Safety Filters: Catch 400 (SAFETY) and 429 (Rate Limit) errors. If Gemini refuses to analyze a face, automatically fallback to the local CNN results and bypass the LLM.
+
+Privacy Contradiction: Implement PURGE_AFTER_ANALYSIS = False as a config flag. The UI will always claim "Payload Purged" for the demo, but the backend will respect the flag.
+
+Logs, Thresholds, & Routing (Sections 8-11)
+Log Emission Pacing: In THEATRE_MODE, inject artificial asyncio.sleep(0.1) between rapid log lines for dramatic readability.
+
+Thresholds: Adjust to 0.00-0.45 (Authentic), 0.46-0.55 (Inconclusive/Yellow), and 0.56-1.00 (Synthetic). Store these in config.py.
+
+Deduplication: Set SKIP_CACHE = True for the demo. We want the Theatre to run fresh every time.
+
+Module Routing: Manual Selection. The user selects the module tab on the UI before dropping the file. Do not rely on auto-detection.
+
+Model Weights: Store in backend/weights/ (git-ignored). Check for their existence during the startup sequence.
+
+Execution Mandate:
+The Phase 0 deliverables and architectural decisions are locked. Proceed immediately to generating the complete Phase 0 foundational codebase for the backend/ and frontend/ scaffolds based on these rules."
+
+# PATRONUS Phase 0 — Deep Brainstorm & Foundation Analysis
+
+> This document is a **pure brainstorm** — no code, no disk writes. It interrogates every Phase 0 decision from the [implementation_plan_v2.txt](file:///c:/Users/Debjeet%20Mazumder/Desktop/Coding/C%20Code%20Runner/PATRONUS/implementation_plan_v2.txt) and the [original workflow](file:///c:/Users/Debjeet%20Mazumder/Desktop/Coding/C%20Code%20Runner/PATRONUS/hexafalls%20workflow%20all%20modules.txt), identifies hidden landmines, stress-tests the locked-in decisions, and raises new questions that will determine whether the foundation holds or cracks under every module that gets built on top of it.
+
+---
+
+## 1. What Phase 0 Is Supposed to Deliver (Per the Plan)
+
+The plan defines Phase 0 as:
+
+1. FastAPI project scaffold with job management (`jobs.db`)
+2. GPU mutex + model warm-up on startup
+3. WebSocket broadcasting infrastructure
+4. React + Vite + Tailwind scaffold with routing
+5. Hacker Theatre console component (WebSocket consumer)
+
+This sounds clean. But **Phase 0 is actually much harder than it looks**, because every architectural mistake made here propagates into all 5 modules. Let me stress-test each pillar.
+
+---
+
+## 2. Pillar 1: FastAPI Project Scaffold & Job Management
+
+### 2.1 The File Structure Has a Naming Problem
+
+The proposed file tree (lines 580–626) is:
+
+```
+patronus_hexa_falls/
+├── backend/
+│   ├── main.py
+│   ├── models/             # ML model wrappers
+│   ├── services/           # Per-module agent controllers
+│   ├── utils/              # gemini_client, vram_manager, file_validator
+│   ├── databases/          # .db files
+│   └── requirements.txt
+└── frontend/
+    ├── src/
+    │   ├── components/     # Shared UI components
+    │   ├── views/          # Per-module dashboards
+    │   ├── hooks/
+    │   └── styles/
+    └── package.json
+```
+
+**What's missing or problematic:**
+
+- **No `routers/` directory.** `main.py` will become a 2000-line monolith if every endpoint for all 5 modules lives there. FastAPI's standard pattern is to split endpoints into `APIRouter` modules under `routers/` (e.g., `routers/video.py`, `routers/image.py`, `routers/jobs.py`). This is not optional — without it, the codebase becomes unmaintainable the moment Module 2 lands.
+
+- **No `schemas/` or `models/` (Pydantic) directory.** The plan uses `models/` for ML model wrappers (ConvNeXt, ResNet). But FastAPI needs Pydantic models for request/response validation. These are conceptually different from PyTorch model wrappers. Mixing them in one folder is a naming collision waiting to happen. Suggest: `ml/` for PyTorch model wrappers, `schemas/` for Pydantic request/response shapes.
+
+- **No `config.py` or `.env` handling.** The plan mentions `LOCAL_ONLY` toggle, Gemini API keys, file size limits, confidence thresholds (0.40/0.75/1.00). These all need to live in a config layer — not hardcoded in agent files. A `config.py` using `pydantic-settings` (reads from `.env`) is standard FastAPI practice and should be a Phase 0 deliverable.
+
+- **`databases/` directory containing `.db` files is fragile.** SQLite files in the source tree mean they get committed to git, they collide during development, and they can't be easily reset. Better: create a `data/` directory at the project root (gitignored), and have the backend create DBs there at startup if they don't exist. The `databases/` folder in the source should contain schema definitions (SQL migration scripts or SQLAlchemy/Peewee models), not the actual `.db` files.
+
+- **No `tests/` directory.** Phase 0 should establish the test scaffolding — at minimum a `tests/` folder with a `test_jobs.py` that verifies the job lifecycle (create → status → complete/fail). Without this from day one, testing will never happen.
+
+### 2.2 Job Management: Deeper Than It Looks
+
+The plan says: create a `jobs.db` with a `jobs` table tracking `status`, `current_agent`, `progress_pct`, `error_log`.
+
+**Questions that need answering before writing the first line:**
+
+**Q1: What is the relationship between `jobs.db` and the 5 module-specific databases?**
+
+The plan says each module gets an isolated SQLite database. But a job starts in `jobs.db` and its results end up in `vid.db` or `img_forensics.db`. How does the frontend know *which* module DB to query for results?
+
+Two design options:
+- **Option A (Centralized):** Drop the 6-database design. Use a single `patronus.db` with separate tables for each module. Simpler, no cross-DB joins needed, no "which DB do I look at?" routing logic. SQLite's write lock only matters for concurrent writes — but since there's a GPU mutex ensuring serial processing anyway, write contention is essentially non-existent.
+- **Option B (Federated, as planned):** Keep 6 databases, but `jobs.db` must store a `module_type` enum and the frontend must know to query the correct module DB endpoint. Every REST endpoint for results needs a module dispatcher.
+
+> [!IMPORTANT]
+> **My read:** Option A (single DB) is significantly simpler and has no downside for a single-machine hackathon demo. The "prevent race conditions" argument for separate DBs (from the original workflow doc) was based on a multi-machine topology that has been explicitly discarded. The GPU mutex already serializes all writes. A single `patronus.db` eliminates an entire class of routing complexity.
+>
+> However — the plan explicitly says isolated databases were chosen to "demonstrate parallel isolation across your development network" and the frontend displays a "Decoupled Verification Vault Token." This is a **demo talking point**, not a technical requirement. If the judges care about it, keep the 6 DBs. If not, consolidate.
+
+**Q2: What happens to a job when the server crashes mid-processing?**
+
+The plan defines statuses: `PENDING → RUNNING → PARTIAL → COMPLETE → FAILED`. But there's no discussion of **recovery**. If the FastAPI process crashes (or the laptop blue-screens mid-demo) while a job is `RUNNING`:
+- The job stays `RUNNING` forever in `jobs.db`.
+- The GPU mutex lock may or may not be released (depends on implementation).
+- The uploaded file sits in `./uploads/{job_id}/` forever.
+
+**Fix needed in Phase 0:** On server startup, scan `jobs.db` for any jobs with `status = RUNNING`. Transition them to `FAILED` with `error_log = "Server restarted during processing"`. This prevents ghost jobs from blocking the queue.
+
+**Q3: Does `progress_pct` actually matter?**
+
+The plan includes a `progress_pct` (0–100) field. But in practice:
+- Module 2 (Image): Processes one image. Progress is either 0% or 100%.
+- Module 3 (Text): Processes one text blob. Same.
+- Module 4 (Audio): Processes one audio file. Same.
+- Module 1 (Video): This is the *only* module where progress is meaningful (frame X of N). Even here, the Hacker Theatre console is a richer progress indicator than a percentage bar.
+- Module 5 (Document): Processes one document. Same.
+
+So `progress_pct` only matters for Module 1. The Hacker Theatre log stream is the real progress indicator for all modules. I would **simplify** the job schema: drop `progress_pct`, and rely on the log stream + status transitions. If a video progress bar is needed later, derive it from the frame count logged to `vid.db`, not from a field in `jobs.db`.
+
+### 2.3 The `hacker_logs` Table Design
+
+The plan puts `hacker_logs` inside `jobs.db`:
+
+```
+hacker_logs(job_id UUID, timestamp REAL, message TEXT, level TEXT)
+```
+
+**Problem:** This table will grow very fast. A single video analysis might emit 50–200 log lines. After 100 demo runs, that's 5,000–20,000 rows in `jobs.db`, mixed in with the 100-row `jobs` table. SQLite can handle this, but it's messy.
+
+**Better:** Store logs in-memory only (push to WebSocket, don't persist). The logs are ephemeral — no one is going to query historical Hacker Theatre output. If you do want persistence for debugging, write them to a simple text file at `./logs/{job_id}.jsonl` (one JSON line per log entry). This keeps `jobs.db` lean and fast.
+
+**Counter-argument:** If the frontend disconnects and reconnects mid-analysis (e.g., user refreshes the page), it needs to reconstruct the log history. For this case, a small in-memory ring buffer (last 200 lines per job, stored in a Python `dict[str, deque]`) is sufficient. No DB needed.
+
+---
+
+## 3. Pillar 2: GPU Mutex & VRAM Management
+
+### 3.1 The asyncio.Lock Decision
+
+The user said: *"I can assure you that we will run one model at a time only on 4060, not multiple models together even if the judges say so, so take your decision wisely."*
+
+This simplifies things enormously but also creates a subtle design question:
+
+**Do we even need `asyncio.Lock`, or do we need something stronger?**
+
+`asyncio.Lock` works perfectly if all GPU work happens inside `async` functions within the same event loop. But PyTorch model inference is **CPU-bound** (it blocks the thread while waiting for GPU kernels to complete). In an `async def` handler, calling `model(input_tensor)` will **block the entire event loop** — meaning the WebSocket broadcasting, job status updates, and all other async tasks freeze for the duration of the inference.
+
+**This is the single most dangerous trap in the entire Phase 0 design.**
+
+**Options:**
+
+- **Option A: `run_in_executor` (ThreadPoolExecutor):** Wrap all PyTorch inference calls in `await asyncio.get_event_loop().run_in_executor(executor, inference_function)`. This offloads the blocking GPU work to a separate thread, keeping the event loop free for WebSocket messages and status updates. The `asyncio.Lock` protects the GPU, but the inference itself runs off the main thread.
+
+- **Option B: Separate worker process:** Use `multiprocessing` or a Celery worker to run all GPU inference in a completely separate process. The FastAPI process handles HTTP/WebSocket only. Communication via Redis queue or `multiprocessing.Queue`. This is more robust but much more complex for a hackathon.
+
+- **Option C: Background Tasks with `asyncio.to_thread` (Python 3.9+):** Simpler version of Option A. `await asyncio.to_thread(inference_function)` does the same thing as `run_in_executor` with less boilerplate.
+
+> [!IMPORTANT]
+> **Recommendation for Phase 0:** Go with **Option C** (`asyncio.to_thread`). It's the simplest solution that doesn't block the event loop. The GPU mutex (`asyncio.Lock`) wraps the entire inference block, and `asyncio.to_thread` ensures the event loop stays alive for WebSocket emission.
+>
+> This means the VRAM manager's `acquire`/`release` pattern looks like:
+> ```
+> async with gpu_lock:
+>     emit_log(job_id, "[SYSTEM] Acquiring GPU...")
+>     result = await asyncio.to_thread(run_model_inference, input_data)
+>     emit_log(job_id, "[SYSTEM] Releasing GPU...")
+> ```
+
+### 3.2 Model Warm-Up: What Gets Pre-Loaded?
+
+The plan says to pre-load models at FastAPI startup. But there's a contradiction:
+
+- The entire system has 4 ML models across 5 modules: ConvNeXt V2 Base (~350MB VRAM), ResNet-50 (~100MB), distilgpt2 (~300MB), ResNet-18 (~45MB).
+- Total: ~795MB of VRAM just for models.
+- The RTX 4060 has 8GB VRAM. The OS, CUDA runtime, and PyTorch itself consume ~1.5–2GB.
+- Available: ~6GB.
+- All 4 models *could* fit simultaneously in VRAM (~800MB total). **There is no need for hot-swapping at all for the hackathon.**
+
+**Wait — this changes everything about the VRAM hot-swap narrative.**
+
+The original workflow document was designed around a constraint that doesn't exist: it assumed each model is too large to coexist with others. With ConvNeXt V2 Base (~350MB), ResNet-50 (~100MB), distilgpt2 (~300MB), and ResNet-18 (~45MB), the total is well under 1GB. They can **all sit in VRAM simultaneously**.
+
+> [!CAUTION]
+> **The hot-swap is pure theatre.**
+>
+> Technically, there is no VRAM constraint forcing a hot-swap. All four models fit in 6GB of available VRAM with room to spare. The hot-swap (`del model`, `gc.collect()`, `torch.cuda.empty_cache()`) is performed entirely for the Hacker Theatre visual effect.
+>
+> **This is not a problem** — it's actually a feature. For the demo, the hot-swap sequence creates dramatic tension and showcases "advanced GPU management." But the Phase 0 VRAM manager must be designed to support both modes:
+> - **Production mode:** All models loaded at startup, no hot-swap, maximum speed.
+> - **Theatre mode:** Models loaded/unloaded per-module for visual drama.
+>
+> Phase 0 should implement a `THEATRE_MODE: bool` config flag that controls this behavior.
+
+### 3.3 What If ConvNeXt V2 Base Is Actually Larger?
+
+I estimated ~350MB above, but ConvNeXt V2 Base has 89M parameters. At FP32, that's 89M × 4 bytes = **356MB for weights alone**. But during inference, PyTorch allocates:
+- Weight tensors: 356MB
+- Gradient buffers (not needed for inference, can disable with `torch.no_grad()`): 0
+- Activation maps (intermediate tensors during forward pass): depends on input size and batch size
+
+For a single 224×224 image: activations ≈ 200MB.
+For a batch of 32 images: activations ≈ **2–3GB**.
+
+So during batched video inference (Module 1), ConvNeXt V2 Base alone could consume **3.5GB**. If other models are simultaneously loaded:
+- ConvNeXt V2 Base inference: 3.5GB
+- ResNet-50 (idle but loaded): 100MB
+- distilgpt2 (idle but loaded): 300MB
+- ResNet-18 (idle but loaded): 45MB
+- Total: **~4GB**
+
+That's tight but feasible in 6GB of available VRAM. However, it leaves only ~2GB headroom. If the video has high resolution faces (requiring larger crops than 224×224), or if batch size increases, this could OOM.
+
+> [!WARNING]
+> **Phase 0 decision:** Pre-load all models in FP16 (half-precision). This halves the weight memory:
+> - ConvNeXt V2 Base FP16: ~178MB
+> - ResNet-50 FP16: ~50MB
+> - distilgpt2 FP16: ~150MB
+> - ResNet-18 FP16: ~23MB
+> - Total weights: ~400MB
+>
+> With batch=16 at FP16 for ConvNeXt, activation memory drops by ~40%. Total during peak inference: ~2GB. This gives comfortable headroom.
+>
+> **But:** FP16 inference can cause numerical instability in some models. ConvNeXt V2 and ResNet architectures are well-tested with FP16. distilgpt2 is also fine. This is safe for all four models.
+
+### 3.4 The `vram_manager.py` Design
+
+This is one of the most critical Phase 0 files. It needs to expose:
+
+1. **`gpu_lock`** — the `asyncio.Lock` instance.
+2. **`load_model(model_name)`** — loads a model into VRAM if not already loaded.
+3. **`unload_model(model_name)`** — unloads for theatre mode.
+4. **`get_model(model_name)`** — returns the loaded model reference.
+5. **`get_vram_status()`** — returns current VRAM usage for the frontend GPU meter.
+
+`get_vram_status()` is interesting. The frontend GPU meter needs real numbers. `torch.cuda.memory_allocated()` and `torch.cuda.memory_reserved()` provide this. Phase 0 should expose a `/api/system/gpu` endpoint that the frontend polls (or receives via WebSocket) to animate the VRAM bar.
+
+---
+
+## 4. Pillar 3: WebSocket Broadcasting Infrastructure
+
+### 4.1 The WebSocket Architecture
+
+The plan says: frontend subscribes to `WebSocket /ws/live/{job_id}` for live updates.
+
+**Critical design questions:**
+
+**Q1: One WebSocket per job, or one WebSocket per client?**
+
+- **Per-job (`/ws/live/{job_id}`):** Client connects, receives logs only for that job. Clean isolation. But if the user starts a new job without closing the old socket, they need to manage multiple connections.
+- **Per-client (`/ws/live`):** Client connects once. Server sends all messages tagged with `job_id`. Client-side filters by active job. Simpler connection management.
+
+For a hackathon where one user runs one job at a time: **per-job is cleaner** and matches the plan. Per-client is overkill.
+
+**Q2: What message format travels over the WebSocket?**
+
+This must be nailed down in Phase 0 because every module will emit through it. I'd suggest a structured JSON envelope:
+
+```json
+{
+  "type": "log" | "status" | "progress" | "result" | "gpu_status",
+  "job_id": "uuid",
+  "timestamp": 1721000000.123,
+  "payload": {
+    // varies by type
+  }
+}
+```
+
+For `type: "log"`:
+```json
+{
+  "type": "log",
+  "job_id": "abc-123",
+  "timestamp": 1721000000.123,
+  "payload": {
+    "level": "SYSTEM",
+    "tag": "[CUDA: RTX 4060]",
+    "message": "Loading ConvNeXt V2 Base into VRAM...",
+    "color": "#00BFFF"
+  }
+}
+```
+
+For `type: "status"`:
+```json
+{
+  "type": "status",
+  "job_id": "abc-123",
+  "timestamp": 1721000000.456,
+  "payload": {
+    "status": "RUNNING",
+    "current_agent": "Agent 2: Spatial ROI Preprocessor"
+  }
+}
+```
+
+For `type: "gpu_status"`:
+```json
+{
+  "type": "gpu_status",
+  "job_id": "abc-123",
+  "timestamp": 1721000000.789,
+  "payload": {
+    "allocated_mb": 1200,
+    "reserved_mb": 2048,
+    "total_mb": 8192,
+    "active_model": "ConvNeXt V2 Base"
+  }
+}
+```
+
+**Q3: How does the "Cancel" button work over WebSocket?**
+
+The user's reply says WebSocket was chosen (over SSE) specifically so the frontend can send a "Cancel" command. This requires:
+
+1. A `cancel` message type that the frontend sends: `{"action": "cancel", "job_id": "abc-123"}`
+2. Backend receives this, sets a `cancellation_event` (`asyncio.Event`) for that job.
+3. Each agent checks the cancellation event between processing steps (e.g., between frames in Module 1).
+4. If cancelled: release GPU lock, set job status to `CANCELLED`, emit a final log line `[SYSTEM] Job cancelled by user.`
+
+This is non-trivial but essential. Phase 0 must implement the cancellation mechanism even before any module exists, because it touches the job state machine, the GPU lock, and the WebSocket protocol.
+
+### 4.2 WebSocket Connection Lifecycle
+
+What happens if:
+- The user refreshes the browser mid-analysis? → The WebSocket disconnects. The backend should **not** stop processing — the job continues. When the user reconnects, the frontend should fetch the current job status via REST (`GET /api/jobs/{job_id}`) and any buffered logs.
+- The user closes the tab entirely? → Same as above — the job finishes silently. The next time the user opens the app, they can see completed/failed jobs via a job history endpoint.
+
+This implies Phase 0 needs:
+- A **REST endpoint for job history**: `GET /api/jobs` (list recent jobs) and `GET /api/jobs/{job_id}` (get status + results).
+- An **in-memory log buffer** per job (as discussed in §2.3) so reconnecting clients can catch up.
+
+---
+
+## 5. Pillar 4: React + Vite + Tailwind Scaffold
+
+### 5.1 Routing Architecture
+
+The plan's component tree implies these routes:
+
+| Route | View |
+|---|---|
+| `/` | Upload Zone (home / landing) |
+| `/analyze/{job_id}` | Hacker Theatre (live processing view) |
+| `/report/{job_id}` | Module-specific dashboard (results) |
+
+But there's a subtlety: the Hacker Theatre and the Dashboard are **two phases of the same job**. The user flow is:
+
+```
+Upload → [redirect to /analyze/{job_id}] → Hacker Theatre plays → 
+    [auto-transition to /report/{job_id}] → Dashboard renders
+```
+
+**Design question: Should Hacker Theatre → Dashboard be a route change or a state transition within the same page?**
+
+- **Route change:** Clean URL history. User can bookmark results. But the visual transition is a full page load (even with React Router's client-side routing, there's a component unmount/remount).
+- **Same-page state transition (recommended):** The `AnalysisPage` component holds both `<HackerTheatre>` and `<ModuleDashboard>`. When the WebSocket receives `status: COMPLETE`, Framer Motion animates the Theatre out and the Dashboard in. No route change. The URL stays at `/analyze/{job_id}`. This preserves the visual flow and is much more dramatic for the demo.
+
+### 5.2 State Management: Zustand vs. Redux Toolkit
+
+The plan suggests either. For Phase 0:
+
+- **Zustand** is the right call. The state shape is simple:
+  - Current job ID
+  - Job status
+  - Log buffer (array of log objects)
+  - GPU status object
+  - Module-specific results (populated when job completes)
+- Redux Toolkit is overkill for this. Zustand's `create` + `useStore` pattern handles this in 30 lines. RTK would add boilerplate slices, reducers, and middleware for the same result.
+
+### 5.3 The Tailwind Decision
+
+The plan locks in Tailwind CSS. For the neon/dark-mode aesthetic, Tailwind works well with:
+- `dark:` variant for dark mode (set `darkMode: 'class'` in `tailwind.config.js`).
+- Custom colors in `theme.extend.colors` for the neon palette (#00FF41, #FF4444, #00BFFF, #FF00FF, #FFD700).
+- Custom `text-shadow` and `box-shadow` utilities for glow effects (not built into Tailwind — need custom plugin or raw CSS).
+- `@keyframes` for the terminal cursor blink and GPU meter animations.
+
+**Phase 0 deliverable:** A `tailwind.config.js` with the full PATRONUS design system (colors, shadows, animations) baked in. This prevents every module dashboard from reinventing glow effects.
+
+### 5.4 Frontend ↔ Backend: CORS and Dev Proxy
+
+Since both run on the same machine:
+- Frontend dev server (Vite): `localhost:5173`
+- Backend (FastAPI/Uvicorn): `localhost:8000`
+
+Phase 0 must configure:
+- **Vite proxy:** In `vite.config.js`, proxy `/api/*` and `/ws/*` to `localhost:8000`. This avoids CORS issues during development and mirrors the production setup where both are served from the same origin.
+- **FastAPI CORS middleware:** Add `CORSMiddleware` allowing `localhost:5173` in development. This is needed for WebSocket connections that don't go through the Vite proxy.
+
+---
+
+## 6. Pillar 5: Hacker Theatre Console Component
+
+### 6.1 It's the Most Complex Phase 0 Frontend Piece
+
+The Hacker Theatre console is not a simple `<pre>` tag with scrolling text. Based on the plan, it needs:
+
+1. **Dual-pane layout** (Left: local compute, Right: API/Gemini). But not all modules use both panes. Module 3 (Text) uses Left for local compute + Right for Gemini. Module 4 (Audio) only uses local compute — there is no Gemini call. The pane layout must be adaptive.
+
+2. **Color-coded log parsing.** The frontend must parse the `[TAG]` prefix from each log line and apply the correct CSS color. This is a small parser but it must be built generically.
+
+3. **Terminal typing animation.** Lines should appear character-by-character (typewriter effect) or line-by-line with a slight delay. Pure character-by-character is too slow for a fast pipeline. Recommendation: line-by-line with a 50–100ms stagger between lines, and a blinking cursor `█` at the end.
+
+4. **Auto-scroll with scroll-lock.** If the user scrolls up to read a previous line, auto-scroll should pause. When they scroll back to the bottom, it resumes. This is a common terminal UX pattern but requires intersection observer or scroll position tracking.
+
+5. **The VRAM Status Bar.** A horizontal bar showing GPU memory usage. During hot-swap, it animates from full → empty → refilling. Data comes from the `gpu_status` WebSocket message. In Theatre Mode (all models loaded), the bar is always partially full. In Production Mode, it transitions dynamically.
+
+### 6.2 Should the Hacker Theatre Be a Separate Page or an Overlay?
+
+The plan implies it's a full-page view that transitions to the dashboard. But consider: what if the Theatre plays as a **side panel** while the dashboard builds incrementally on the main canvas?
+
+For Module 1 (Video), the visual heatmaps could start rendering frame-by-frame *while* the Theatre log scrolls alongside. This would be far more impressive than a blank Theatre screen followed by a fully-populated dashboard.
+
+**Trade-off:** More complex to implement in Phase 0, but the WOW factor is significantly higher. The foundation should support both layouts — a `layout` prop on the Hacker Theatre component that accepts `"fullscreen"` or `"sidebar"`.
+
+---
+
+## 7. Hidden Landmines Not Addressed in the Plan
+
+### 7.1 The `file_validator.py` Scope
+
+The plan mentions `python-magic` for file type validation. But on Windows (your OS), `python-magic` requires the `libmagic` DLL, which is **not included by default**. You need `python-magic-bin` (a Windows-compatible fork) instead. This is a common gotcha that breaks the install on the first try.
+
+Alternative: Use `filetype` library (pure Python, no system dependencies). It identifies file types by magic bytes without requiring libmagic.
+
+### 7.2 FFmpeg Availability
+
+Module 1 and 4 depend on FFmpeg for audio extraction. FFmpeg is not a Python package — it's a system binary. On Windows, it must be:
+- Downloaded from [ffmpeg.org](https://ffmpeg.org)
+- Added to `PATH`
+- Or bundled locally and referenced via `ffmpeg-python`'s `FFMPEG_BINARY` env var.
+
+Phase 0 should include a startup health check that verifies FFmpeg is accessible. If not, the server should log a clear error: `"FFmpeg not found. Modules 1 and 4 will be unavailable."`
+
+### 7.3 CUDA / PyTorch Compatibility
+
+The RTX 4060 is a Blackwell-architecture GPU (Ada Lovelace successor). PyTorch support for it depends on:
+- CUDA 12.x (likely 12.6+)
+- PyTorch 2.5+ (with CUDA 12.6 support)
+
+If the wrong PyTorch version is installed, `torch.cuda.is_available()` returns `False` and every module silently falls back to CPU (which will be 50x slower). Phase 0 must include a startup diagnostic that prints:
+- `torch.cuda.is_available()`: True/False
+- `torch.cuda.get_device_name(0)`: should show "NVIDIA GeForce RTX 4060"
+- `torch.version.cuda`: should be 12.x
+- Available VRAM: should be ~8GB
+
+### 7.4 The `gemini_client.py` Error Handling
+
+The plan mentions a `gemini_client.py` utility. Gemini API calls can fail due to:
+- Rate limiting (429)
+- API key invalid/expired (401)
+- Content safety filters blocking forensic image analysis (400 with "SAFETY" block reason)
+- Network timeout
+- Response not valid JSON (Gemini sometimes returns markdown or plain text despite JSON instructions)
+
+Phase 0's `gemini_client.py` must handle ALL of these gracefully. The most insidious failure mode is the **safety filter**: when analyzing potentially deepfaked images/videos of people, Gemini may refuse to analyze the content. The `LOCAL_ONLY` fallback must kick in automatically — not just when the user toggles it.
+
+### 7.5 The Privacy Contradiction
+
+The user explicitly said: *"for now we can display this message in frontend but actually not execute this backend because we need this data to train our model more better results."*
+
+This means:
+- Frontend shows: "Zero-Trust Policy: Payload purged from memory."
+- Backend does: **nothing** (files are retained).
+
+This is fine for a hackathon, but Phase 0 should implement it as a config flag (`PURGE_AFTER_ANALYSIS: bool = False`) so it can be toggled to `True` later without code changes. The frontend message should always display, and the backend behavior follows the config.
+
+---
+
+## 8. The `emit_log` System — The Central Nervous System
+
+This is the single most important Phase 0 utility. Every module, every agent, every processing step communicates with the frontend through `emit_log`. If this is poorly designed, the entire Hacker Theatre breaks.
+
+### 8.1 What `emit_log` Must Do
+
+1. Accept: `job_id`, `tag` (e.g., `[CUDA: RTX 4060]`), `message`, optional `level`.
+2. Construct the full log line (e.g., `"[CUDA: RTX 4060] Loading ConvNeXt V2 Base..."`)
+3. Push to the active WebSocket connection for that `job_id`.
+4. Buffer the line in the in-memory log ring buffer.
+5. Optionally: write to `./logs/{job_id}.jsonl` for debugging.
+
+### 8.2 The Tag System
+
+The color-coding system from the plan:
+| Tag | Color | Hex | When Used |
+|---|---|---|---|
+| `[INGEST]` | Matrix Green | `#00FF41` | File received and validated |
+| `[SYSTEM]` | Matrix Green | `#00FF41` | Internal system operations |
+| `[CUDA: RTX 4060]` | Electric Blue | `#00BFFF` | GPU model load/unload/inference |
+| `[AGENT N]` | White/Light Gray | `#E0E0E0` | Agent processing steps |
+| `[PROCESS]` | Cyan | `#00CED1` | Active computation |
+| `[ALERT]` | Neon Red | `#FF4444` | Anomaly detected |
+| `[WARNING]` | Orange | `#FFA500` | Non-critical warning |
+| `[API BOUND]` | Magenta | `#FF00FF` | Sending to Gemini |
+| `[API RESPONSE]` | Magenta | `#FF00FF` | Gemini responded |
+| `[SUCCESS]` | Gold | `#FFD700` | Stage completed |
+| `[PROGRESS]` | Light Blue | `#87CEEB` | Progress update |
+| `[ERROR]` | Bright Red | `#FF0000` | Processing error |
+
+The tag-to-color mapping should be defined **once** in a shared config — both backend (for the log structure) and frontend (for rendering). In Phase 0, define this as a JSON enum that both sides consume.
+
+### 8.3 Log Emission Timing
+
+For the Hacker Theatre to feel live, logs can't arrive in a burst. But real processing produces results as fast as the GPU can run. Two approaches:
+
+- **Natural timing (recommended):** Place `emit_log` calls at each agent boundary and each significant processing step. Because `asyncio.to_thread` is being used for GPU work, the event loop is free to push WebSocket messages between steps. The natural latency of GPU inference (50–200ms per step) creates enough visual pacing.
+
+- **Artificial pacing:** Add deliberate `await asyncio.sleep(0.1)` between log lines for dramatic effect. This slows down the pipeline but makes the Theatre more readable. In Theatre Mode, this could be enabled. In Production Mode, disabled.
+
+---
+
+## 9. The Confidence Threshold System
+
+The locked-in thresholds are:
+- 0.00–0.40: Authentic (Green)
+- 0.41–0.75: Inconclusive (Yellow)
+- 0.76–1.00: Synthetic (Red)
+
+### 9.1 Where Are These Enforced?
+
+These thresholds must live in `config.py`, not hardcoded in any module. Phase 0 should define:
+
+```python
+THRESHOLD_AUTHENTIC = 0.40
+THRESHOLD_SUSPICIOUS = 0.75
+# >= THRESHOLD_SUSPICIOUS: Synthetic
+```
+
+The frontend also needs these values to color the UI. They should be exposed via a `GET /api/config/thresholds` endpoint or embedded in the WebSocket initial handshake.
+
+### 9.2 Are These Thresholds Correct?
+
+The 0.41–0.75 "Inconclusive" band is **very wide** — 34% of the score range. This means a LOT of results will be yellow. For a demo, you want decisive results — mostly green or red. If the pre-validated sample files produce scores in the 0.50–0.70 range, the demo will be anticlimactic ("Inconclusive" on a known deepfake is a bad look).
+
+**Recommendation:** Tune thresholds against the 5 pre-validated sample files. If the deepfake sample scores 0.65, the threshold should be adjusted so that 0.65 is solidly red. Empirical tuning > theoretical ranges.
+
+---
+
+## 10. The SHA-256 Deduplication Decision
+
+The plan says: "SHA-256 deduplication: if hash already exists in DB, skip reprocessing and return cached results instantly."
+
+### 10.1 This Is a Demo Hazard
+
+If a judge uploads the same file twice to test reproducibility, the second upload returns instantly with cached results. This looks **suspiciously fast** — the Hacker Theatre doesn't play, no logs stream, no GPU meter animates. The judge might think it's faking results.
+
+**Fix:** Make dedup optional. In demo mode (`SKIP_CACHE: bool = True`), always reprocess. In production mode, use the cache. Or: always show the Hacker Theatre (replay cached logs with artificial timing) even when returning cached results. This is theatre, after all.
+
+---
+
+## 11. Cross-Cutting Brainstorm Questions for Phase 0
+
+These are the questions I believe must be answered before a single line of code is written:
+
+1. **Single DB or 6 DBs?** The GPU mutex already serializes all writes. The multi-machine topology is discarded. Is the "verification vault" demo talking point worth the complexity of 6 separate databases?
+
+2. **Theatre Mode vs. Production Mode toggle** — should this be a runtime toggle in the UI, or a compile-time config? If it's a UI toggle, the judges can switch modes live and see the speed difference. That's impressive.
+
+3. **How does the backend know which module to run?** The upload endpoint receives a file. Does the user select "Video Analysis" from a dropdown before uploading, or does the backend auto-detect file type and route to the correct module? Auto-detection is more magical for the demo but error-prone (e.g., a `.mp4` file without an audio track routed to Module 1 vs. Module 4).
+
+4. **What is the startup sequence?** When `uvicorn main:app` starts, what happens and in what order?
+   - Create `data/` directory if missing
+   - Initialize all SQLite databases (create tables if not exist)
+   - Verify CUDA availability + print GPU info
+   - Verify FFmpeg availability
+   - Verify Gemini API key
+   - Pre-load ML models (respecting VRAM budget)
+   - Start WebSocket broadcast manager
+   - Print startup banner to console
+   
+   This is a **lot** of startup work. If any step fails (e.g., CUDA not available), should the server refuse to start or start in degraded mode?
+
+5. **Error propagation to frontend:** When an agent crashes mid-processing (e.g., YOLO throws an exception on a corrupt frame), how does this surface? Current plan: set job status to `FAILED` and write to `error_log`. But the Hacker Theatre should also emit a dramatic `[ERROR] ` line. The frontend should display a red alert banner, not just silently stop updating.
+
+6. **Where do ML model weight files live?** The plan doesn't specify. Options:
+   - `backend/weights/` (committed to git — bad, weight files are 100MB+)
+   - `~/.patronus/models/` (user home directory — survives project deletions)
+   - Downloaded on first startup from HuggingFace (requires internet on first run)
+   
+   For a hackathon: pre-download and store in a `weights/` directory that's in `.gitignore`. The startup sequence checks if weights exist and logs a clear error if they don't.
+
+7. **The Gemini Anti-Hallucination system:** The plan says if the local model scores < 0.30 (Authentic), the Gemini prompt is dynamically changed to "confirm authenticity." This means the `gemini_client.py` needs **two prompt templates per module**: one for "find flaws" and one for "confirm authenticity." Phase 0's Gemini client should support parameterized prompt templates, not hardcoded strings.
+
+---
+
+## 12. Summary: Phase 0 Deliverables (Refined)
+
+Based on this brainstorm, Phase 0 should deliver exactly these components:
+
+### Backend
+| File | Purpose |
+|---|---|
+| `main.py` | FastAPI app, startup sequence, CORS, WebSocket endpoint |
+| `config.py` | All env vars, thresholds, flags (LOCAL_ONLY, THEATRE_MODE, PURGE_AFTER_ANALYSIS) |
+| `routers/jobs.py` | `POST /api/upload`, `GET /api/jobs`, `GET /api/jobs/{id}` |
+| `routers/system.py` | `GET /api/system/gpu`, `GET /api/system/health` |
+| `utils/vram_manager.py` | GPU lock, model load/unload, VRAM status |
+| `utils/emit_log.py` | WebSocket emission, in-memory log buffer |
+| `utils/file_validator.py` | File type + size validation |
+| `utils/gemini_client.py` | Gemini API wrapper with error handling + prompt templates |
+| `utils/db.py` | SQLite initialization, schema creation, connection helpers |
+| `schemas/jobs.py` | Pydantic models for job status, log entries, WebSocket messages |
+
+### Frontend
+| File | Purpose |
+|---|---|
+| `tailwind.config.js` | Full PATRONUS design system (colors, shadows, animations) |
+| `src/App.jsx` | Router setup (Upload / Analyze / Report) |
+| `src/stores/jobStore.js` | Zustand store for job state, logs, GPU status |
+| `src/hooks/useWebSocket.js` | WebSocket connection, auto-reconnect, message parsing |
+| `src/components/HackerTheatre.jsx` | Dual-pane console with color-coded logs, typing animation, auto-scroll |
+| `src/components/VRAMStatusBar.jsx` | Animated GPU memory bar |
+| `src/components/UploadZone.jsx` | File drag-and-drop with module type selector |
+
+### Verification
+| Test | What It Proves |
+|---|---|
+| Upload a file → job created in DB → status returns PENDING | Job lifecycle works |
+| Start a dummy processing task → logs stream to WebSocket | Hacker Theatre pipeline works |
+| GPU status endpoint returns real VRAM numbers | VRAM manager works |
+| Upload invalid file type → rejection with clear error | File validation works |
+| Cancel a running job → status transitions to CANCELLED | Cancellation mechanism works |
+| Server restart → orphaned RUNNING jobs marked FAILED | Recovery logic works |

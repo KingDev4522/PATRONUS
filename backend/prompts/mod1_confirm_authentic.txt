@@ -1,0 +1,9 @@
+The local neural network verified this video as authentic with high confidence. 
+Briefly summarize the structural elements across these frames that confirm their 
+authenticity (natural lighting, consistent skin texture, proper eye reflections, etc.)
+
+Respond in JSON:
+{{
+  "confidence": 0.0-1.0,
+  "findings": []
+}}

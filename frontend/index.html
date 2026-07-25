@@ -1,0 +1,1528 @@
+<!DOCTYPE html><html class="dark" lang="en" style="scroll-behavior: smooth;"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet"><link href="https://fonts.cdnfonts.com/css/harry-potter" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;family=Literata:wght@600;700&amp;family=Inter:wght@400;700&amp;display=swap" rel="stylesheet"><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script><script id="tailwind-config">try{try{try{try{try{try{try{try{try{try{try{try{
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+                "surface-tint": "#00dbe7",
+                "on-error-container": "#ffdad6",
+                "primary-container": "#74f5ff",
+                "inverse-primary": "#00696f",
+                "on-tertiary-fixed": "#1a1c1c",
+                "surface-dim": "#121414",
+                "error": "#ffb4ab",
+                "on-secondary-fixed": "#171b27",
+                "surface-deep": "#101520",
+                "surface-container": "#1f2020",
+                "tertiary-container": "#e3e2e2",
+                "on-surface": "#e3e2e2",
+                "electric-cyan": "#00f2ff",
+                "on-background": "#e3e2e2",
+                "surface-bright": "#383939",
+                "secondary": "#c2c6d6",
+                "primary-fixed": "#74f5ff",
+                "on-secondary-fixed-variant": "#424754",
+                "on-surface-variant": "#c1c8c8",
+                "liquid-metal-silver": "#c0c0c0",
+                "on-tertiary-container": "#646465",
+                "secondary-fixed-dim": "#c2c6d6",
+                "on-primary-fixed": "#002022",
+                "inverse-surface": "#e3e2e2",
+                "on-error": "#690005",
+                "surface-container-highest": "#343535",
+                "secondary-container": "#424754",
+                "outline-variant": "#414848",
+                "on-tertiary": "#2f3131",
+                "surface-container-high": "#292a2a",
+                "on-primary": "#00363a",
+                "on-secondary-container": "#b0b5c4",
+                "secondary-fixed": "#dee2f2",
+                "background": "#121414",
+                "primary": "#ffffff",
+                "on-primary-container": "#007076",
+                "tertiary-fixed": "#e3e2e2",
+                "surface": "#121414",
+                "surface-container-low": "#1a1c1c",
+                "inverse-on-surface": "#2f3131",
+                "tertiary-fixed-dim": "#c7c6c6",
+                "on-primary-fixed-variant": "#004f54",
+                "error-container": "#93000a",
+                "abyssal-void": "#030508",
+                "surface-container-lowest": "#0d0e0e",
+                "on-tertiary-fixed-variant": "#464747",
+                "primary-fixed-dim": "#00dbe7",
+                "on-secondary": "#2b303d",
+                "surface-variant": "#343535",
+                "outline": "#8b9292",
+                "tertiary": "#ffffff"
+        },
+        "borderRadius": {
+                "DEFAULT": "0.125rem",
+                "lg": "0.25rem",
+                "xl": "0.5rem",
+                "full": "0.75rem"
+        },
+        "spacing": {
+                "margin-edge": "32px",
+                "md": "24px",
+                "sm": "12px",
+                "base": "8px",
+                "gutter": "24px",
+                "xl": "64px",
+                "xs": "4px",
+                "lg": "40px"
+        },
+        "fontFamily": {
+                "display-lg-mobile": [
+                        "Literata"
+                ],
+                "label-caps": [
+                        "Inter"
+                ],
+                "display-lg": [
+                        "Literata"
+                ],
+                "body-sm": [
+                        "JetBrains Mono"
+                ],
+                "body-lg": [
+                        "JetBrains Mono"
+                ],
+                "code-data": [
+                        "JetBrains Mono"
+                ],
+                "headline-md": [
+                        "Literata"
+                ],
+                "harry": ["Harry P", "serif"]
+        },
+        "fontSize": {
+                "display-lg-mobile": [
+                        "32px",
+                        {
+                                "lineHeight": "40px",
+                                "fontWeight": "700"
+                        }
+                ],
+                "label-caps": [
+                        "12px",
+                        {
+                                "lineHeight": "16px",
+                                "letterSpacing": "0.1em",
+                                "fontWeight": "700"
+                        }
+                ],
+                "display-lg": [
+                        "48px",
+                        {
+                                "lineHeight": "56px",
+                                "letterSpacing": "-0.02em",
+                                "fontWeight": "700"
+                        }
+                ],
+                "body-sm": [
+                        "14px",
+                        {
+                                "lineHeight": "20px",
+                                "fontWeight": "400"
+                        }
+                ],
+                "body-lg": [
+                        "16px",
+                        {
+                                "lineHeight": "24px",
+                                "fontWeight": "400"
+                        }
+                ],
+                "code-data": [
+                        "13px",
+                        {
+                                "lineHeight": "18px",
+                                "fontWeight": "500"
+                        }
+                ],
+                "headline-md": [
+                        "24px",
+                        {
+                                "lineHeight": "32px",
+                                "fontWeight": "600"
+                        }
+                ]
+        }
+},
+    },
+  }
+}catch(_e){}}catch(_e){}}catch(_e){}}catch(_e){}}catch(_e){}}catch(_e){}}catch(_e){}}catch(_e){}}catch(_e){}}catch(_e){}}catch(_e){}}catch(_e){}</script></head><body class="bg-background text-on-background font-body-sm min-h-screen flex flex-col w-full overflow-hidden">
+<div class="fixed inset-0 pointer-events-none z-[9999]" id="stardust-container"><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 305px; top: 3697px; transition: 1s ease-out; transform: translate(20.6938px, 31.748px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 321px; top: 3704px; transition: 1s ease-out; transform: translate(38.281px, 15.096px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 338px; top: 3710px; transition: 1s ease-out; transform: translate(18.6545px, -29.9771px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 347px; top: 3715px; transition: 1s ease-out; transform: translate(18.0508px, 10.6683px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 351px; top: 3716px; transition: 1s ease-out; transform: translate(-1.36091px, 52.2931px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 362px; top: 3718px; transition: 1s ease-out; transform: translate(-44.6122px, -36.3931px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 363px; top: 3719px; transition: 1s ease-out; transform: translate(0.714222px, 41.6982px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 368px; top: 3721px; transition: 1s ease-out; transform: translate(53.3262px, -19.6424px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 371px; top: 3722px; transition: 1s ease-out; transform: translate(-19.0952px, -42.9639px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 378px; top: 3726px; transition: 1s ease-out; transform: translate(5.05569px, 35.0522px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 381px; top: 3726px; transition: 1s ease-out; transform: translate(49.2065px, -44.2946px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 387px; top: 3729px; transition: 1s ease-out; transform: translate(-33.3293px, -34.263px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 389px; top: 3731px; transition: 1s ease-out; transform: translate(35.3078px, -27.3435px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 395px; top: 3734px; transition: 1s ease-out; transform: translate(51.3208px, 52.6539px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 396px; top: 3734px; transition: 1s ease-out; transform: translate(0.834496px, -55.4688px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 402px; top: 3735px; transition: 1s ease-out; transform: translate(44.6505px, -37.5877px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 404px; top: 3737px; transition: 1s ease-out; transform: translate(-40.3636px, 29.2004px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 411px; top: 3740px; transition: 1s ease-out; transform: translate(38.8765px, 3.57001px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 417px; top: 3741px; transition: 1s ease-out; transform: translate(26.1126px, 30.5712px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 423px; top: 3743px; transition: 1s ease-out; transform: translate(44.3088px, 23.9227px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 428px; top: 3746px; transition: 1s ease-out; transform: translate(20.8599px, -13.3246px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 437px; top: 3747px; transition: 1s ease-out; transform: translate(50.462px, 53.3286px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 441px; top: 3749px; transition: 1s ease-out; transform: translate(7.58869px, -49.0184px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 448px; top: 3752px; transition: 1s ease-out; transform: translate(-2.75547px, 45.8979px) scale(0); opacity: 0;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 543px; top: 3798px; transition: 1s ease-out; transform: translate(-20.3883px, 13.2996px) scale(0.5); opacity: 0.8;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 520px; top: 3795px; transition: 1s ease-out; transform: translate(-28.2869px, -31.003px) scale(0.5); opacity: 0.8;"></div><div class="absolute rounded-full bg-white w-1 h-1" style="box-shadow: rgb(0, 242, 255) 0px 0px 3px, rgba(0, 0, 0, 0.8) 0px 1px 2px; border: 1px solid rgba(225, 253, 255, 0.5); left: 513px; top: 3794px; transition: 1s ease-out; transform: translate(12.3065px, -17.7899px) scale(0.5); opacity: 0.8;"></div></div><div id="main-scroller-container" class="relative z-30 w-full h-screen overflow-y-auto overflow-x-hidden snap-y snap-mandatory scroll-smooth">
+<!-- Removed pb-48 and locked to h-screen to prevent aggressive background zooming -->
+<section class="relative w-full min-h-screen overflow-hidden z-10 flex flex-col justify-center snap-start snap-always" id="hero">
+<div class="absolute inset-0 z-0 h-full w-full pointer-events-none" style="background-image: url('/assets/landing/patronus.png'); background-size: cover; background-position: center; background-repeat: no-repeat;"></div>
+<header class="absolute top-0 w-full z-50 flex justify-between items-center h-20 px-margin-edge border-white/10"></header>
+<!-- Shifted the entire main container up using -mt-16 and removed the large top margin on the heading to reveal the bottom card -->
+<main class="relative z-20 flex-1 flex flex-col items-center justify-center px-margin-edge pt-md h-full -mt-16">
+    <div class="w-full flex flex-col items-center justify-center transform scale-90 origin-center transition-transform duration-500">
+    <!-- Header -->
+    <div class="text-center z-40 pointer-events-none mb-6 mt-0">
+        <h1 class="mb-2" style="font-size: 8rem; font-weight: bold; font-family: &quot;Harry P&quot;, Cinzel, &quot;Playfair Display&quot;, serif; background: linear-gradient(rgb(255, 255, 255) 0%, rgb(169, 194, 209) 50%, rgb(42, 74, 90) 100%) text; -webkit-text-fill-color: transparent; filter: drop-shadow(rgba(0, 229, 255, 0.8) 0px 0px 20px); text-align: center; z-index: 30; position: relative;">PATRONUS</h1>
+    </div>
+    
+    <!-- Forensic Modules Grid (Scaled Down & Slide-In Interface) -->
+    <div class="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 z-40 gap-6 transition-all duration-500 items-start" id="forensic-modules-grid">
+        
+        <div class="flex flex-col gap-6 lg:col-start-1">
+            <!-- VIDEO MODULE -->
+            <div class="module-card glass-panel rounded-xl border border-white/10 bg-white/5 backdrop-blur-md hover:scale-105 hover:shadow-[0_0_30px_rgba(239,68,68,0.2)] hover:border-red-500/50 transition-all duration-500 cursor-pointer group relative overflow-hidden" data-module="video">
+                <!-- Front Screen -->
+                <div class="front-screen relative w-full transition-all duration-500 transform translate-x-0 opacity-100 p-5 flex flex-col justify-between min-h-[140px]">
+                    <div>
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="material-symbols-outlined text-red-400 text-xl">videocam</span>
+                            <span class="text-[8px] text-red-400 font-bold px-1.5 py-0.5 border border-red-500/30 rounded uppercase tracking-wider">Critical Path</span>
+                        </div>
+                        <h3 class="font-label-caps text-white mb-1.5 text-[11px] tracking-wide">Video Deepfake Detector</h3>
+                        <p class="text-on-surface-variant text-[9px] mb-3 leading-relaxed">Neural artifact detection and temporal consistency audit.</p>
+                    </div>
+                    <div class="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                        <div class="h-full w-2/3 bg-red-500"></div>
+                    </div>
+                </div>
+                <!-- Slide-In Upload Screen -->
+                <div class="upload-screen absolute top-0 left-0 w-full h-full bg-white/5 backdrop-blur-xl border-white/20 shadow-[inset_0_0_20px_rgba(255,255,255,0.05)] transition-all duration-500 transform translate-x-full opacity-0 p-5 hidden flex-col justify-center border-l-2 border-red-500"></div>
+            </div>
+
+            <!-- IMAGE MODULE -->
+            <div class="module-card glass-panel rounded-xl border border-white/10 bg-white/5 backdrop-blur-md hover:scale-105 hover:shadow-[0_0_30px_rgba(6,182,212,0.2)] hover:border-cyan-500/50 transition-all duration-500 cursor-pointer group relative overflow-hidden" data-module="image">
+                <div class="front-screen relative w-full transition-all duration-500 transform translate-x-0 opacity-100 p-5 flex flex-col justify-between min-h-[140px]">
+                    <div>
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="material-symbols-outlined text-cyan-400 text-xl">photo_camera</span>
+                            <span class="text-[8px] text-cyan-400 font-bold px-1.5 py-0.5 border border-cyan-500/30 rounded uppercase tracking-wider">Standard</span>
+                        </div>
+                        <h3 class="font-label-caps text-white mb-1.5 text-[11px] tracking-wide">Image Forensics</h3>
+                        <p class="text-on-surface-variant text-[9px] mb-3 leading-relaxed">Metadata extraction and ELA (Error Level Analysis).</p>
+                    </div>
+                    <div class="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                        <div class="h-full w-1/2 bg-cyan-400"></div>
+                    </div>
+                </div>
+                <div class="upload-screen absolute top-0 left-0 w-full h-full bg-white/5 backdrop-blur-xl border-white/20 shadow-[inset_0_0_20px_rgba(255,255,255,0.05)] transition-all duration-500 transform translate-x-full opacity-0 p-5 hidden flex-col justify-center border-l-2 border-cyan-400"></div>
+            </div>
+
+            <!-- DOCUMENT MODULE -->
+            <div class="module-card glass-panel rounded-xl border border-white/10 bg-white/5 backdrop-blur-md hover:scale-105 hover:shadow-[0_0_30px_rgba(245,158,11,0.2)] hover:border-amber-500/50 transition-all duration-500 cursor-pointer group relative overflow-hidden" data-module="document">
+                <div class="front-screen relative w-full transition-all duration-500 transform translate-x-0 opacity-100 p-5 flex flex-col justify-between min-h-[140px]">
+                    <div>
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="material-symbols-outlined text-amber-400 text-xl">description</span>
+                            <span class="text-[8px] text-amber-400 font-bold px-1.5 py-0.5 border border-amber-500/30 rounded uppercase tracking-wider">Encrypted</span>
+                        </div>
+                        <h3 class="font-label-caps text-white mb-1.5 text-[11px] tracking-wide">Document Forensics</h3>
+                        <p class="text-on-surface-variant text-[9px] mb-3 leading-relaxed">Hidden layer analysis and watermarking verification.</p>
+                    </div>
+                    <div class="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                        <div class="h-full w-1/2 bg-amber-400"></div>
+                    </div>
+                </div>
+                <div class="upload-screen absolute top-0 left-0 w-full h-full bg-white/5 backdrop-blur-xl border-white/20 shadow-[inset_0_0_20px_rgba(255,255,255,0.05)] transition-all duration-500 transform translate-x-full opacity-0 p-5 hidden flex-col justify-center border-l-2 border-amber-500"></div>
+            </div>
+        </div>
+
+        <div class="hidden lg:block"></div>
+
+        <div class="flex flex-col gap-6 lg:col-start-3">
+            <!-- TEXT MODULE -->
+            <div class="module-card glass-panel rounded-xl border border-white/10 bg-white/5 backdrop-blur-md hover:scale-105 hover:shadow-[0_0_30px_rgba(16,185,129,0.2)] hover:border-emerald-500/50 transition-all duration-500 cursor-pointer group relative overflow-hidden" data-module="text">
+                <div class="front-screen relative w-full transition-all duration-500 transform translate-x-0 opacity-100 p-5 flex flex-col justify-between min-h-[140px]">
+                    <div>
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="material-symbols-outlined text-emerald-400 text-xl">spellcheck</span>
+                            <span class="text-[8px] text-emerald-400 font-bold px-1.5 py-0.5 border border-emerald-500/30 rounded uppercase tracking-wider">Live Feed</span>
+                        </div>
+                        <h3 class="font-label-caps text-white mb-1.5 text-[11px] tracking-wide">Text &amp; Phishing Audit</h3>
+                        <p class="text-on-surface-variant text-[9px] mb-3 leading-relaxed">LLM-based linguistic pattern matching and risk scoring.</p>
+                    </div>
+                    <div class="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                        <div class="h-full w-3/4 bg-emerald-500"></div>
+                    </div>
+                </div>
+                <div class="upload-screen absolute top-0 left-0 w-full h-full bg-white/5 backdrop-blur-xl border-white/20 shadow-[inset_0_0_20px_rgba(255,255,255,0.05)] transition-all duration-500 transform translate-x-full opacity-0 p-5 hidden flex-col justify-center border-l-2 border-emerald-500"></div>
+            </div>
+
+            <!-- AUDIO MODULE -->
+            <div class="module-card glass-panel rounded-xl border border-white/10 bg-white/5 backdrop-blur-md hover:scale-105 hover:shadow-[0_0_30px_rgba(168,85,247,0.2)] hover:border-purple-500/50 transition-all duration-500 cursor-pointer group relative overflow-hidden" data-module="audio">
+                <div class="front-screen relative w-full transition-all duration-500 transform translate-x-0 opacity-100 p-5 flex flex-col justify-between min-h-[140px]">
+                    <div>
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="material-symbols-outlined text-purple-400 text-xl">mic</span>
+                            <span class="text-[8px] text-purple-400 font-bold px-1.5 py-0.5 border border-purple-500/30 rounded uppercase tracking-wider">Active</span>
+                        </div>
+                        <h3 class="font-label-caps text-white mb-1.5 text-[11px] tracking-wide">Audio Diarization</h3>
+                        <p class="text-on-surface-variant text-[9px] mb-3 leading-relaxed">Speaker isolation and synthesized voice detection.</p>
+                    </div>
+                    <div class="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                        <div class="h-full w-1/4 bg-purple-500"></div>
+                    </div>
+                </div>
+                <div class="upload-screen absolute top-0 left-0 w-full h-full bg-white/5 backdrop-blur-xl border-white/20 shadow-[inset_0_0_20px_rgba(255,255,255,0.05)] transition-all duration-500 transform translate-x-full opacity-0 p-5 hidden flex-col justify-center border-l-2 border-purple-500"></div>
+            </div>
+        </div>
+
+    </div>
+    </div>
+
+    <!-- Slide-In Overlay Logic Script with Click-Away -->
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const cards = document.querySelectorAll('.module-card');
+
+            const moduleConfig = {
+                'video': { color: 'text-red-400', type: 'file', btnHover: 'hover:bg-red-500 hover:text-white hover:border-red-500' },
+                'image': { color: 'text-cyan-400', type: 'file', btnHover: 'hover:bg-cyan-500 hover:text-white hover:border-cyan-500' },
+                'text': { color: 'text-emerald-400', type: 'dual', btnHover: 'hover:bg-emerald-500 hover:text-white hover:border-emerald-500' },
+                'audio': { color: 'text-purple-400', type: 'file', btnHover: 'hover:bg-purple-500 hover:text-white hover:border-purple-500' },
+                'document': { color: 'text-amber-400', type: 'file', btnHover: 'hover:bg-amber-500 hover:text-white hover:border-amber-500' }
+            };
+
+            const generateFileInput = () => `
+                <div class="flex items-center justify-between border border-white/10 p-1.5 rounded bg-black/40 w-full mt-1.5">
+                    <label class="bg-white/10 hover:bg-white/20 text-white font-mono text-[9px] py-1 px-3 rounded cursor-pointer transition-colors border border-white/5 shrink-0">
+                        Choose File
+                        <input type="file" class="hidden">
+                    </label>
+                    <span class="font-mono text-[8px] text-gray-500 truncate ml-2 text-right">No file chosen</span>
+                </div>
+            `;
+
+            const closeAllCards = () => {
+                cards.forEach(c => {
+                    if(!c.classList.contains('expanded')) return;
+                    
+                    c.classList.remove('expanded');
+                    c.style.opacity = '1';
+                    c.style.transform = ''; 
+                    c.style.minHeight = '';
+                    
+                    const front = c.querySelector('.front-screen');
+                    const upload = c.querySelector('.upload-screen');
+                    
+                    if (front && upload) {
+                        front.classList.remove('-translate-x-full', 'opacity-0');
+                        front.classList.add('translate-x-0', 'opacity-100');
+                        
+                        upload.classList.remove('translate-x-0', 'opacity-100');
+                        upload.classList.add('translate-x-full', 'opacity-0');
+                        
+                        setTimeout(() => {
+                            if (!c.classList.contains('expanded')) {
+                                upload.classList.add('hidden');
+                                upload.innerHTML = '';
+                            }
+                        }, 500); 
+                    }
+                });
+                
+                // Restore regular dimming reset
+                cards.forEach(c => {
+                     c.style.opacity = '1';
+                     c.style.transform = '';
+                });
+            };
+
+            // Global Click-Away Cancel Action
+            document.addEventListener('click', (e) => {
+                const isClickInsideCard = e.target.closest('.module-card');
+                const isExpanded = document.querySelector('.module-card.expanded');
+                
+                if (!isClickInsideCard && isExpanded) {
+                    closeAllCards();
+                }
+            });
+
+            cards.forEach(card => {
+                const upload = card.querySelector('.upload-screen');
+                const front = card.querySelector('.front-screen');
+                
+                card.addEventListener('click', (e) => {
+                    if (e.target.closest('.upload-screen') && !e.target.classList.contains('cancel-btn')) {
+                        return;
+                    }
+
+                    if(card.classList.contains('expanded')) return;
+                    
+                    const modId = card.getAttribute('data-module');
+                    const config = moduleConfig[modId];
+                    
+                    closeAllCards(); // Close any currently open ones first
+
+                    card.classList.add('expanded');
+                    if (modId === 'text') {
+                        card.style.minHeight = '175px';
+                    }
+                    
+                    // Dim others
+                    cards.forEach(c => {
+                        if(c !== card) {
+                            c.style.opacity = '0.3';
+                            c.style.transform = 'scale(0.98)';
+                        } else {
+                            c.style.opacity = '1';
+                            c.style.transform = 'scale(1.05)';
+                        }
+                    });
+                    
+                    let inputHTML = '';
+                    if (config.type === 'dual') {
+                        inputHTML = `
+                            <div class="flex gap-2 w-full mb-1 mt-1">
+                                <button class="flex-1 bg-transparent border border-white/30 text-white font-mono text-[8px] py-1 rounded hover:bg-white/10 transition-colors">Upload (.txt)</button>
+                                <button class="flex-1 bg-transparent border border-white/10 text-gray-500 font-mono text-[8px] py-1 rounded hover:bg-white/5 transition-colors">Paste Text</button>
+                            </div>
+                            ${generateFileInput()}
+                        `;
+                    } else {
+                        inputHTML = generateFileInput();
+                    }
+
+                    upload.innerHTML = `
+                        <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-white/10">
+                            <h4 class="font-mono text-white text-[9px] font-bold tracking-widest uppercase">
+                                <span class="${config.color}">Upload Target</span>
+                            </h4>
+                            <span class="cancel-btn material-symbols-outlined text-gray-500 hover:text-red-400 text-sm transition-colors cursor-pointer" title="Cancel">close</span>
+                        </div>
+                        ${inputHTML}
+                        <button class="w-full mt-3 bg-transparent border border-white/30 text-white font-mono text-[9px] py-1.5 font-bold tracking-widest transition-colors rounded uppercase shadow-md ${config.btnHover}">
+                            Initiate Analysis
+                        </button>
+                    `;
+
+                    upload.classList.remove('hidden');
+                    void upload.offsetWidth; // Force reflow
+                    
+                    // Slide Animation
+                    front.classList.remove('translate-x-0', 'opacity-100');
+                    front.classList.add('-translate-x-full', 'opacity-0');
+                    
+                    upload.classList.remove('translate-x-full', 'opacity-0');
+                    upload.classList.add('translate-x-0', 'opacity-100');
+
+                    const cancelBtn = upload.querySelector('.cancel-btn');
+                    cancelBtn.addEventListener('click', (ev) => {
+                        ev.stopPropagation();
+                        closeAllCards();
+                    });
+                });
+            });
+        });
+    </script>
+</main>
+<div class="absolute bottom-0 left-0 w-full h-[30vh] pointer-events-none z-20" style="background: linear-gradient(to bottom, transparent, #121414)"></div>
+</section>
+<section class="relative w-full min-h-screen bg-[#121414] overflow-hidden snap-start snap-always" id="hogwarts-atmosphere">
+    <!-- Background Image -->
+    <div class="absolute inset-0 w-full h-full" style="background-image: url('/assets/landing/hogwartscastle.png'); background-size: cover; background-position: center center; background-repeat: no-repeat;"></div>
+    <!-- Top Blend Stitch -->
+    <div class="absolute top-0 left-0 w-full h-[30vh] bg-gradient-to-b from-[#121414] to-transparent z-10 pointer-events-none"></div>
+
+    <!-- The Patronus Bird -->
+    <div id="phoenix-entity" class="absolute z-20 pointer-events-none transition-all duration-1000 opacity-0 scale-75 translate-y-12" style="top: 5%; left: 5%; width: 500px; height: 500px;">
+        <img alt="Phoenix Patronus" class="w-full h-full object-contain drop-shadow-[0_0_30px_rgba(249,115,22,0.6)]" src="/assets/landing/phoenix.png">
+    </div>
+
+    <!-- The Dementor Fog (Cloud Background) -->
+    <div id="dementor-fog" class="absolute inset-0 z-40 transition-all duration-1000 flex items-center justify-center pointer-events-none overflow-hidden bg-cover bg-center bg-[#121414]" style="background-image: url('/assets/landing/clouds.png');">
+         
+         <!-- Top Blend Stitch -->
+         <div class="absolute top-0 left-0 w-full h-[30vh] bg-gradient-to-b from-[#121414] to-transparent z-50 pointer-events-none"></div>
+         <!-- Bottom Blend Stitch -->
+         <div class="absolute bottom-0 left-0 w-full h-[30vh] bg-gradient-to-t from-[#121414] to-transparent z-50 pointer-events-none"></div>
+
+         <style>
+         @keyframes float-dem-1 { 0%, 100% { transform: translate(0, 0) scale(1) rotate(-2deg); } 33% { transform: translate(30px, -40px) scale(1.02) rotate(2deg); } 66% { transform: translate(-20px, -50px) scale(0.98) rotate(-3deg); } }
+         @keyframes float-dem-2 { 0%, 100% { transform: translate(0, 0) scale(1) rotate(3deg); } 33% { transform: translate(-40px, 30px) scale(0.95) rotate(-2deg); } 66% { transform: translate(-60px, -25px) scale(1.05) rotate(3deg); } }
+         @keyframes float-dem-3 { 0%, 100% { transform: translate(0, 0) scale(1) rotate(-1deg); } 33% { transform: translate(45px, 50px) scale(1.03) rotate(-3deg); } 66% { transform: translate(25px, -30px) scale(0.97) rotate(2deg); } }
+         @keyframes float-dem-4 { 0%, 100% { transform: translate(0, 0) scale(1) rotate(2deg); } 33% { transform: translate(-50px, -40px) scale(1.05) rotate(0deg); } 66% { transform: translate(30px, -55px) scale(0.95) rotate(-2deg); } }
+         @keyframes float-dem-5 { 0%, 100% { transform: translate(0, 0) scale(1) rotate(-3deg); } 33% { transform: translate(40px, -20px) scale(0.96) rotate(2deg); } 66% { transform: translate(-25px, 45px) scale(1.04) rotate(-2deg); } }
+         .dem-1 { animation: float-dem-1 25s ease-in-out infinite; }
+         .dem-2 { animation: float-dem-2 32s ease-in-out infinite; }
+         .dem-3 { animation: float-dem-3 28s ease-in-out infinite; }
+         .dem-4 { animation: float-dem-4 35s ease-in-out infinite; }
+         @keyframes float-dem-6 { 0%, 100% { transform: translate(0, 0) scale(1) rotate(1deg); } 33% { transform: translate(35px, -25px) scale(1.02) rotate(-2deg); } 66% { transform: translate(-20px, 45px) scale(0.96) rotate(3deg); } }
+         .dem-1 { animation: float-dem-1 25s ease-in-out infinite; }
+         .dem-2 { animation: float-dem-2 32s ease-in-out infinite; }
+         .dem-3 { animation: float-dem-3 28s ease-in-out infinite; }
+         .dem-4 { animation: float-dem-4 35s ease-in-out infinite; }
+         .dem-5 { animation: float-dem-5 30s ease-in-out infinite; }
+         .dem-6 { animation: float-dem-6 27s ease-in-out infinite; }
+         </style>
+
+         <!-- Dementors positioned organically around the space -->
+         <img src="/assets/landing/dementor1.png" class="absolute top-[10%] left-[12%] w-32 md:w-56 object-contain drop-shadow-[0_10px_15px_rgba(0,0,0,0.8)] dem-1 pointer-events-none" alt="Dementor">
+         <img src="/assets/landing/dementor2.png" class="absolute top-[25%] right-[10%] w-40 md:w-64 object-contain drop-shadow-[0_10px_15px_rgba(0,0,0,0.8)] dem-2 pointer-events-none" alt="Dementor">
+         <img src="/assets/landing/dementor3.png" class="absolute bottom-[15%] left-[20%] w-36 md:w-52 object-contain drop-shadow-[0_10px_15px_rgba(0,0,0,0.8)] dem-3 pointer-events-none" alt="Dementor">
+         <img src="/assets/landing/dementor4.png" class="absolute bottom-[12%] right-[25%] w-44 md:w-60 object-contain drop-shadow-[0_10px_15px_rgba(0,0,0,0.8)] dem-4 pointer-events-none" alt="Dementor">
+         <img src="/assets/landing/dementor5.png" class="absolute top-[10%] right-[35%] w-28 md:w-48 object-contain drop-shadow-[0_10px_15px_rgba(0,0,0,0.8)] dem-5 pointer-events-none" alt="Dementor">
+         <img src="/assets/landing/dementor6.png" class="absolute top-[35%] left-[5%] w-36 md:w-60 object-contain drop-shadow-[0_10px_15px_rgba(0,0,0,0.8)] dem-6 pointer-events-none" alt="Dementor">
+    </div>
+
+    <!-- "Hold to Cast" Interactive Trigger (Updated to Bright Neon Thunder Blue) -->
+    <div class="absolute inset-0 z-50 flex items-center justify-center flex-col gap-4 pointer-events-auto cursor-pointer group" id="cast-trigger">
+         <!-- Thunder repelling glow to keep dementors conceptually at bay -->
+         <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,229,255,0.3)_0%,transparent_30%)] pointer-events-none"></div>
+
+         <div class="relative w-24 h-24 flex items-center justify-center">
+             <!-- Circular Progress SVG -->
+             <svg class="absolute inset-0 w-full h-full -rotate-90 drop-shadow-[0_0_25px_#00e5ff]" viewBox="0 0 100 100">
+                 <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(0, 229, 255, 0.4)" stroke-width="4"></circle>
+                 <circle id="cast-progress-circle" cx="50" cy="50" r="45" fill="none" stroke="#00e5ff" stroke-width="4" stroke-dasharray="283" stroke-dashoffset="283" class="transition-all duration-75"></circle>
+             </svg>
+             <!-- Core Button -->
+             <div class="w-16 h-16 rounded-full border border-[#00e5ff]/80 bg-[#00e5ff]/20 flex items-center justify-center group-hover:bg-[#00e5ff]/40 group-hover:scale-110 transition-all duration-300 shadow-[0_0_40px_rgba(0,229,255,0.7)]">
+                  <span class="material-symbols-outlined text-white text-3xl drop-shadow-[0_0_15px_#00e5ff]">auto_fix</span>
+             </div>
+         </div>
+         <span class="font-mono text-white tracking-[0.3em] text-xs uppercase animate-pulse drop-shadow-[0_0_15px_#00e5ff]">Hold to Cast</span>
+    </div>
+
+    <!-- Main Content: Boxless Bottom-Line Layout -->
+    <div id="patronus-text-panel" class="absolute bottom-16 right-12 md:right-24 z-30 w-full max-w-lg transition-all duration-1000 opacity-20 blur-sm pointer-events-none translate-y-8">
+        <span class="font-mono text-orange-500 tracking-[0.4em] text-[10px] font-bold uppercase mb-4 block drop-shadow-[0_0_8px_rgba(249,115,22,0.8)]">PROJECT PATRONUS</span>
+        <h2 class="text-6xl md:text-7xl font-harry text-white mb-6 drop-shadow-[0_0_15px_rgba(255,255,255,0.8)] tracking-widest">Expecto Veritatem</h2>
+        <p class="font-mono text-sm leading-relaxed text-gray-300 border-l-2 border-orange-500/80 pl-4 drop-shadow-[0_4px_10px_rgba(0,0,0,0.8)]">
+            In the shadows of the digital realm, synthetic illusions and deepfakes feed on the truth. The <strong class="text-orange-500 drop-shadow-[0_0_8px_rgba(249,115,22,0.8)]">PATRONUS</strong> framework is our counter-spell. Designed as an advanced cyber-forensic ecosystem, it hunts down manipulated pixels, dissects synthetic frequencies, and shatters digital glamours to reveal the undeniable reality.
+        </p>
+    </div>
+
+    <!-- Bottom Shadow Stitch -->
+    <div class="absolute bottom-0 left-0 w-full h-[30vh] z-10 bg-gradient-to-t from-[#121414] to-transparent pointer-events-none"></div>
+
+    <!-- Interactive Script -->
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const trigger = document.getElementById('cast-trigger');
+            const fog = document.getElementById('dementor-fog');
+            const textPanel = document.getElementById('patronus-text-panel');
+            const phoenix = document.getElementById('phoenix-entity');
+            const progressCircle = document.getElementById('cast-progress-circle');
+            
+            let castTimer;
+            let castProgress = 0; // 0 to 100
+            let isCasted = false;
+            const CIRCUMFERENCE = 283; // 2 * pi * 45
+
+            const clearMagic = () => {
+                isCasted = true;
+                
+                // Hide trigger
+                trigger.style.opacity = '0';
+                trigger.style.pointerEvents = 'none';
+                
+                // Clear Fog
+                fog.style.opacity = '0';
+                fog.style.backdropFilter = 'blur(0px)';
+                
+                // Reveal Text & Float up (removed the box classes)
+                textPanel.classList.remove('opacity-20', 'blur-sm', 'translate-y-8');
+                textPanel.classList.add('opacity-100', 'blur-none', 'translate-y-0');
+                
+                // Burst Phoenix
+                phoenix.classList.remove('opacity-0', 'scale-75', 'translate-y-12');
+                phoenix.classList.add('opacity-100', 'scale-100', 'translate-y-0');
+            };
+
+            const startCasting = (e) => {
+                if (e.type === 'touchstart') e.preventDefault();
+                if (isCasted) return;
+                
+                castTimer = setInterval(() => {
+                    castProgress += 2; // Speed of casting
+                    if(castProgress > 100) castProgress = 100;
+                    
+                    // Update circular SVG stroke
+                    const offset = CIRCUMFERENCE - (castProgress / 100) * CIRCUMFERENCE;
+                    progressCircle.style.strokeDashoffset = offset;
+                    
+                    if(castProgress === 100) {
+                        clearInterval(castTimer);
+                        clearMagic();
+                    }
+                }, 20);
+            };
+
+            const resetCast = () => {
+                if(isCasted) return;
+                clearInterval(castTimer);
+                castProgress = 0;
+                progressCircle.style.strokeDashoffset = CIRCUMFERENCE;
+            };
+
+            trigger.addEventListener('mousedown', startCasting);
+            trigger.addEventListener('mouseup', resetCast);
+            trigger.addEventListener('mouseleave', resetCast);
+            
+            trigger.addEventListener('touchstart', startCasting);
+            trigger.addEventListener('touchend', resetCast);
+            trigger.addEventListener('touchcancel', resetCast);
+        });
+    </script>
+</section>
+<section class="relative min-h-screen w-full overflow-hidden bg-[#05080c] snap-start snap-always flex flex-col justify-center" id="hogwarts-atmosphere-2"><div class="absolute inset-0 z-0">
+<img alt="Stadium Background" class="w-full h-full object-cover object-center opacity-60" src="/assets/landing/playground.png">
+</div>
+<!-- Top Blend Stitch -->
+<div class="absolute top-0 left-0 w-full h-[30vh] bg-gradient-to-b from-[#121414] to-transparent z-10 pointer-events-none"></div>
+<!-- Bottom Blend Stitch -->
+<div class="absolute bottom-0 left-0 w-full h-[30vh] bg-gradient-to-t from-[#121414] to-transparent z-10 pointer-events-none"></div>
+<div class="relative z-20 flex flex-col items-center justify-center h-full w-full px-margin-edge"><div class="w-full h-full flex flex-col items-center justify-end pb-0" style="perspective: 1000px;">
+<div class="flex flex-col items-center gap-4" style="transform: rotateX(45deg) translateZ(-40px) translateY(22vh); transform-style: preserve-3d;">
+<div class="text-center">
+<span class="text-[#ff003c] font-label-caps uppercase tracking-[0.3em] text-xs mb-2 block drop-shadow-[0_0_10px_rgba(255,0,60,0.8)]">The Omnicular Lens</span>
+<h2 class="text-white text-4xl md:text-5xl font-harry mb-2 drop-shadow-[0_4px_8px_rgba(0,0,0,0.8)]">Unmask the Play</h2>
+<p class="text-white font-body-sm text-xs md:text-sm max-w-xl text-center leading-relaxed drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Deception requires shadows and courage demands the light.<br>Our deepfake detection models do not just analyze data,<br>they boldly challenge it.</p>
+</div>
+<div class="w-[220px] aspect-[4/3] rounded-xl backdrop-blur-[20px] bg-white/10 border border-white/30 shadow-[0_0_30px_rgba(255,255,255,0.2)] flex items-center justify-center relative overflow-hidden">
+<video id="omnicular-video" class="absolute inset-0 w-full h-full object-cover z-0" src="/assets/landing/video.mp4" loop muted playsinline preload="auto"></video>
+<div class="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent pointer-events-none z-10"></div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const video = document.getElementById('omnicular-video');
+        const section = document.getElementById('hogwarts-atmosphere-2');
+        if (video && section) {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        video.currentTime = 0;
+                        video.play().catch(e => console.log('Video play error:', e));
+                    } else {
+                        video.pause();
+                    }
+                });
+            }, { threshold: 0.3 }); // Lower threshold so it starts when mostly in view
+            observer.observe(section);
+        }
+    });
+</script>
+</div>
+</div></div><img alt="Gryffindor Lion Left" class="absolute bottom-0 left-10 z-50 w-48 h-48 object-contain mix-blend-screen opacity-90 pointer-events-auto cursor-pointer" src="/assets/landing/lion right.png"><img alt="Gryffindor Lion Right" class="absolute bottom-0 right-10 z-50 w-48 h-48 object-contain mix-blend-screen opacity-90 pointer-events-auto cursor-pointer" src="/assets/landing/lion left.png"></section>
+<section class="relative min-h-screen w-full overflow-hidden bg-surface snap-start snap-always bg-cover bg-center bg-no-repeat" id="slytherin-scan" style="background-image: url('/assets/landing/chamberofsecrets.png');">
+<!-- Top Blend Stitch -->
+<div class="absolute top-0 left-0 w-full h-[30vh] bg-gradient-to-b from-[#121414] to-transparent z-10 pointer-events-none"></div>
+<!-- Bottom Blend Stitch -->
+<div class="absolute bottom-0 left-0 w-full h-[30vh] bg-gradient-to-t from-[#121414] to-transparent z-10 pointer-events-none"></div>
+<div class="absolute left-12 flex flex-col gap-6 items-start z-30 top-12"><div class="p-6 rounded-xl w-fit max-w-md">
+<span class="text-xs font-mono tracking-widest uppercase text-emerald-400 drop-shadow-[0_0_8px_rgba(52,211,153,0.8)]">ADVERSARIAL DETECTION</span>
+<h2 class="text-6xl font-harry tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-gray-300 via-white to-gray-400 mt-2 drop-shadow-[0_0_10px_rgba(255,255,255,0.2)]">The Slytherin Scan</h2>
+<p class="text-sm font-mono text-gray-400 max-w-md mt-4">Synthetic pixels hide in the deep architecture of an image. We deploy cunning algorithms to surface hidden metadata and expose the forged reality.</p>
+</div></div>
+<!-- GROUPED CONTAINER: Safely edit the 'top' and 'left' percentages in the style attribute below -->
+<div class="absolute z-20 pointer-events-none w-[350px] h-[350px] flex items-center justify-center" style="top: 40%; left: 16%; transform: translateX(-50%);" id="slytherin-asset-group">
+
+    <!-- The Snake Frame (Overlay) -->
+    <img alt="Slytherin Snake Frame" class="absolute inset-0 w-full h-full object-contain z-30 pointer-events-none drop-shadow-[0_15px_25px_rgba(0,0,0,0.9)]" src="/assets/landing/snakeframe.png" />
+    
+    <!-- The Interactive Portrait (Stitched safely inside the group) -->
+    <div class="relative z-20 w-[190px] h-[190px] rounded-md overflow-hidden bg-black group pointer-events-auto shadow-[0_0_40px_rgba(16,185,129,0.3)] cursor-pointer">
+        <img alt="Original Face" class="absolute inset-0 w-full h-full object-contain transition-all duration-700 group-hover:opacity-0" src="/assets/landing/properimg.png" />
+        <img alt="Glitched Face" class="absolute inset-0 w-full h-full object-contain opacity-0 transition-all duration-700 group-hover:opacity-100" src="/assets/landing/glitchedimg.png" />
+    </div>
+</div></section><section class="relative min-h-screen w-full overflow-hidden bg-surface snap-start snap-always" id="forensic-classroom">
+<div class="absolute inset-0 z-0 bg-cover bg-center" style="background-image: url('/assets/landing/chessboard.png');"></div>
+<div class="absolute inset-0 z-10 bg-transparent"></div>
+<!-- Top Blend Stitch -->
+<div class="absolute top-0 left-0 w-full h-[30vh] bg-gradient-to-b from-[#121414] to-transparent z-10 pointer-events-none"></div>
+<!-- Bottom Blend Stitch -->
+<div class="absolute bottom-0 left-0 w-full h-[30vh] bg-gradient-to-t from-[#121414] to-transparent z-10 pointer-events-none"></div>
+<!-- 3D Wall Text Container (Top Center) -->
+<div class="absolute top-[8%] left-1/2 transform -translate-x-1/2 w-full max-w-xl z-20" style="perspective: 1000px;">
+    <!-- Text mapped flat to the back wall using rotateX and negative translateZ -->
+    <div class="w-full text-center drop-shadow-[0_10px_20px_rgba(0,0,0,1)]" style="transform: translateZ(-100px) rotateX(2deg); transform-style: preserve-3d;">
+        <p class="font-mono uppercase tracking-widest text-cyan-400 mb-2 font-bold opacity-80" style="transform: translateZ(10px);">LINGUISTIC PATTERN AUDIT</p>
+        <h2 class="font-harry text-6xl md:text-7xl text-white mb-4 drop-shadow-[0_4px_10px_rgba(0,0,0,0.8)] tracking-wide text-white/90" style="transform: translateZ(20px);">The Cognitive Intercept</h2>
+        <p class="font-mono text-gray-300 text-xs md:text-sm leading-relaxed font-semibold opacity-90 px-4" style="transform: translateZ(10px);">Phishing traps rely on psychological manipulation and synthetic syntax. We deploy advanced LLM heuristics to parse the linguistic board and neutralize the trap before the next move.</p>
+    </div>
+</div>
+
+<!-- Main Chessboard Container (Center) -->
+<div class="relative w-full min-h-screen flex flex-col items-center justify-center z-30" style="perspective: 1000px;">
+    
+    <!-- 3D Wrapper for the Interactive Text Box and the Eagle -->
+    <div class="relative w-full max-w-sm mt-24 md:mt-32 z-30 left-[2.4%]" style="transform: rotateX(40deg); transform-style: preserve-3d;">
+        
+        <!-- Eagle perched perfectly on the box -->
+        <!-- Placed absolutely within the wrapper, counter-rotated so it stands up straight. translateZ is removed so it sits exactly on the plane of the box. -->
+        <div class="absolute z-40 w-32 h-32 md:w-40 md:h-40 lg:w-48 lg:h-48 drop-shadow-[0_0_20px_rgba(56,189,248,0.5)] pointer-events-auto" style="bottom: calc(100% - 35px); left: -10px; transform: rotateX(-40deg); transform-origin: bottom center;" id="ravenclaw-perch-container">
+            <img alt="Ravenclaw Eagle" class="w-full h-full object-contain object-bottom mix-blend-screen opacity-100" id="ravenclaw-eagle-img" src="/assets/landing/hawk.png">
+        </div>
+
+        <!-- The Interactive Text Box -->
+        <div class="w-full bg-black/60 backdrop-blur-md border border-cyan-500/20 p-5 rounded-xl text-left cursor-pointer group shadow-[0_0_40px_rgba(0,0,0,0.8)]">
+            <p class="font-body-sm text-sm leading-loose">
+                <span class="transition-all duration-700 inline-block text-gray-300 group-hover:blur-sm group-hover:opacity-20">Dear Customer, this is a notice regarding your recent activity.&nbsp;</span>
+            <span class="transition-all duration-700 inline-block font-bold text-white relative group-hover:[transform:translateZ(60px)] group-hover:text-cyan-400 group-hover:drop-shadow-[0_0_15px_#00f2ff]">URGENT ACTION REQUIRED</span>
+            <span class="transition-all duration-700 inline-block text-gray-300 group-hover:blur-sm group-hover:opacity-20">&nbsp;. We have detected suspicious login attempts and will&nbsp;</span>
+            <span class="transition-all duration-700 inline-block font-bold text-white relative group-hover:[transform:translateZ(60px)] group-hover:text-cyan-400 group-hover:drop-shadow-[0_0_15px_#00f2ff]">suspend your account</span>
+            <span class="transition-all duration-700 inline-block text-gray-300 group-hover:blur-sm group-hover:opacity-20">&nbsp;if you do not&nbsp;</span>
+            <span class="transition-all duration-700 inline-block font-bold text-white relative group-hover:[transform:translateZ(60px)] group-hover:text-cyan-400 group-hover:drop-shadow-[0_0_15px_#00f2ff]">Click here to verify</span>
+            <span class="transition-all duration-700 inline-block text-gray-300 group-hover:blur-sm group-hover:opacity-20">&nbsp;your identity within&nbsp;</span>
+            <span class="transition-all duration-700 inline-block font-bold text-white relative group-hover:[transform:translateZ(60px)] group-hover:text-cyan-400 group-hover:drop-shadow-[0_0_15px_#00f2ff]">24 hours</span>
+            <span class="transition-all duration-700 inline-block text-gray-300 group-hover:blur-sm group-hover:opacity-20">&nbsp;. Thank you, Support Team.</span>
+        </p>
+        </div>
+    </div>
+</div>
+</section>
+<section class="relative min-h-screen w-full overflow-hidden bg-surface snap-start snap-always" id="forensic-classroom-extra-1">
+<div class="absolute inset-0 z-0 bg-cover bg-center" style="background-image: url('/assets/landing/tale of threebrothers.png');"></div>
+<div class="absolute inset-0 z-10 bg-transparent"></div>
+<!-- Top Blend Stitch -->
+<div class="absolute top-0 left-0 w-full h-40 bg-gradient-to-b from-[#121414] to-transparent z-10 pointer-events-none"></div>
+<!-- Bottom Blend Stitch -->
+<div class="absolute bottom-0 left-0 w-full h-40 bg-gradient-to-t from-[#121414] to-transparent z-10 pointer-events-none"></div>
+<!-- Top Blend Stitch -->
+<div class="absolute top-0 left-0 w-full h-40 bg-gradient-to-b from-[#121414] to-transparent z-10 pointer-events-none"></div>
+<!-- Bottom Blend Stitch -->
+<div class="absolute bottom-0 left-0 w-full h-40 bg-gradient-to-t from-[#121414] to-transparent z-10 pointer-events-none"></div>
+<div class="relative w-full min-h-screen flex flex-col items-center justify-center z-20"><div class="absolute top-10 left-[64%] transform -translate-x-1/2 flex flex-col items-center text-center z-40 w-full max-w-2xl"><p class="font-mono uppercase tracking-widest text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]">VOCAL DIARIZATION</p><h2 class="font-harry text-7xl text-white mt-2 text-center drop-shadow-[0_4px_10px_rgba(0,0,0,0.8)] tracking-wide">Echoes of the Unseen</h2><p class="font-body-sm text-gray-300 text-sm mt-4 text-center">Deception hides in the resonance. By parsing the audio spectrum across multiple operator channels, we detect the synthetic gaps between the breaths.</p></div>
+<div class="absolute top-[30%] left-[62%] transform -translate-x-1/2 z-30 flex gap-12 items-center">
+<div class="group cursor-pointer flex flex-col items-center">
+<svg class="vibrating-string overflow-visible" height="250" viewBox="0 0 100 250" width="100">
+<line class="opacity-40" stroke="#dcc1b2" stroke-dasharray="4 4" stroke-width="2" x1="50" x2="50" y1="0" y2="250"></line>
+<path class="string-path" d="M50,0 Q50,125 50,250" fill="none" stroke="#fbbf24" stroke-width="3"></path>
+</svg>
+<p class="font-mono text-[10px] text-amber-200/70 tracking-widest mt-4">OPERATOR_A</p>
+</div>
+<div class="group cursor-pointer flex flex-col items-center">
+<svg class="vibrating-string overflow-visible" height="250" viewBox="0 0 100 250" width="100">
+<line class="opacity-40" stroke="#dcc1b2" stroke-dasharray="4 4" stroke-width="2" x1="50" x2="50" y1="0" y2="250"></line>
+<path class="string-path" d="M50,0 Q50,125 50,250" fill="none" stroke="#fbbf24" stroke-width="3"></path>
+</svg>
+<p class="font-mono text-[10px] text-amber-200/70 tracking-widest mt-4">OPERATOR_B</p>
+</div>
+<div class="group cursor-pointer flex flex-col items-center">
+<svg class="vibrating-string overflow-visible" height="250" viewBox="0 0 100 250" width="100">
+<line class="opacity-40" stroke="#dcc1b2" stroke-dasharray="4 4" stroke-width="2" x1="50" x2="50" y1="0" y2="250"></line>
+<path class="string-path" d="M50,0 Q50,125 50,250" fill="none" stroke="#fbbf24" stroke-width="3"></path>
+</svg>
+<p class="font-mono text-[10px] text-amber-200/70 tracking-widest mt-4">ANOMALY</p>
+</div>
+</div>
+<div class="absolute bottom-12 transform -translate-x-1/2 z-30 w-full max-w-3xl flex items-end justify-center gap-1 h-32 left-[61%]" id="waveform-display">
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 23.118%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 20.3588%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 97.1316%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 58.8831%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 51.7165%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 20.5775%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 31.6628%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 75.3935%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 73.1984%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 60.4906%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 84.4003%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 97.3597%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 73.2011%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 57.8678%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 37.525%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 48.3646%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 67.7006%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 80.6571%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 52.0648%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 61.5011%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 59.7707%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 70.4662%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 94.3022%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 40.0801%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 68.8407%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 33.3277%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 33.9479%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 34.188%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 26.5462%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 52.8656%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 68.9686%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 87.2133%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 51.7243%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 41.3377%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 69.0858%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 64.0602%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 65.5473%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 53.004%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 23.2952%; background-color: rgba(251, 191, 36, 0.6);"></div>
+<div class="w-1.5 bg-amber-400/60 rounded-t" style="height: 98.8277%; background-color: rgba(251, 191, 36, 0.6);"></div>
+</div>
+<!-- Badger anchored to the right side ground/roots to prevent erratic jumping during resize -->
+<div class="absolute z-50 right-[8.2%] bottom-[27.9%] w-48 md:w-56 lg:w-64 pointer-events-none">
+    <img alt="Badger Placeholder" class="w-full h-auto object-contain object-bottom drop-shadow-[0_0_15px_rgba(251,191,36,0.3)] opacity-100" src="/assets/landing/badger.png">
+</div></div>
+</section>
+<section class="relative min-h-screen w-full overflow-hidden bg-surface snap-start snap-always" id="forensic-platform-9-34">
+<div class="absolute inset-0 z-0 bg-cover bg-center" style="background-image: url('/assets/landing/gobletoffire.png');"></div>
+<div class="absolute inset-0 z-10 bg-transparent"></div>
+<!-- Top Blend Stitch -->
+<div class="absolute top-0 left-0 w-full h-40 bg-gradient-to-b from-[#121414] to-transparent z-10 pointer-events-none"></div>
+<!-- Bottom Blend Stitch -->
+<div class="absolute bottom-0 left-0 w-full h-40 bg-gradient-to-t from-[#121414] to-transparent z-10 pointer-events-none"></div>
+<div class="relative w-full min-h-screen flex flex-col items-center justify-center z-20"><div class="absolute bottom-12 z-30 max-w-lg flex flex-col items-end text-right right-8"><span class="font-mono uppercase tracking-widest text-[#2e5bb5] mb-4 text-sm font-bold flex items-center gap-2 drop-shadow-[0_0_8px_rgba(46,91,181,0.6)]"><span class="text-xl"><span class="" style="font-size: 0.875rem; letter-spacing: 0.1em;">THE IMMUTABLE LEDGER</span></span></span><h2 class="text-7xl text-white mb-6 drop-shadow-[0_0_15px_rgba(0,229,255,0.6)]" style="font-family: 'Harry P', serif">The Goblet's Verdict</h2><p class="font-body-sm text-gray-300 text-lg leading-relaxed">A binding contract leaves an indelible mark. We plunge documents into the fire of hidden layer analysis, burning away digital glamours to verify watermarks, structural integrity, and the true origin of the file.</p></div></div>
+<!-- INTERACTIVE OWL WRAPPER -->
+<div class="absolute top-[15%] right-[22%] w-56 h-56 z-50 group flex items-center justify-center" id="truth-lens-wrapper">
+<!-- The Owl -->
+<img alt="Flying Owl Forensic Asset" class="w-full h-full object-contain drop-shadow-[0_0_20px_rgba(0,229,255,0.4)] pointer-events-none -rotate-12 group-hover:rotate-0 transition-transform duration-700" src="/assets/landing/owl.png">
+<!-- Invisible Trigger for the Scroll -->
+<div class="absolute top-[75%] left-[40%] w-16 h-10 flex items-center justify-center pointer-events-auto cursor-pointer group">
+<span class="material-symbols-outlined text-cyan-400 opacity-60 group-hover:opacity-100 group-hover:drop-shadow-[0_0_8px_#00f2ff] transition-all duration-300" style="font-size: 16px;">lock</span>
+</div>
+<!-- The Expanding Cipher Panel -->
+<div class="absolute top-[75%] right-[60%] w-96 h-80 bg-[#0a0f12]/95 border border-cyan-500/30 rounded-lg shadow-[0_0_40px_rgba(0,229,255,0.15)] backdrop-blur-xl opacity-0 scale-95 origin-top-right group-hover:opacity-100 group-hover:scale-100 transition-all duration-500 ease-out pointer-events-none group-hover:pointer-events-auto overflow-hidden flex flex-col cursor-crosshair" id="cipher-panel">
+<!-- Header -->
+<div class="w-full bg-cyan-950/50 border-b border-cyan-500/30 p-3 flex justify-between items-center z-20 shadow-md">
+<span class="font-mono text-xs text-cyan-400 tracking-widest flex items-center gap-2">
+<div class="w-2 h-2 bg-cyan-400 rounded-full animate-pulse"></div> DECRYPTING PAYLOAD
+            </span>
+<span class="material-symbols-outlined text-cyan-400 text-sm">radar</span>
+</div>
+<!-- Content Area -->
+<div class="relative w-full flex-1 p-6 text-sm font-mono leading-relaxed" id="lens-container">
+<!-- LAYER B: The Truth (Bottom Layer) -->
+<div class="absolute inset-0 p-8 text-red-500 bg-red-950/10 flex flex-col justify-center">
+<p class="font-bold mb-3 tracking-widest border-b border-red-500/30 pb-2">[ FORENSIC ANALYSIS: FORGERY ]</p>
+<p class="opacity-90 mb-1">HASH: <span class="text-white">0x9A4B...</span> <span class="bg-red-500 text-white px-1">INVALID</span></p>
+<p class="opacity-90 mb-1 mt-2">&gt; SYNTHETIC SIGNATURE DETECTED</p>
+<p class="opacity-90">&gt; LLM-GENERATED SYNTAX MATCH: 98%</p>
+<p class="mt-4 text-cyan-400">&gt; TRACING ORIGIN IP...</p>
+<div class="absolute bottom-6 right-6 border border-red-500/50 p-2 text-[10px] bg-red-500/10 tracking-widest">TAMPERED SEAL</div>
+</div>
+<!-- LAYER A: The Lie (Top Layer with CSS Mask) -->
+<div class="absolute inset-0 p-8 text-gray-300 bg-[#121414] truth-lens-layer transition-opacity flex flex-col justify-center" style="--cursor-x: -1000px; --cursor-y: -1000px;">
+<h3 class="font-serif text-2xl text-white mb-4 font-bold border-b border-gray-600/50 pb-2">Official Ministry Decree</h3>
+<p class="font-sans text-sm opacity-90 mb-3">By order of the Department of Magical Law Enforcement, this document serves as a binding and authentic record of transfer.</p>
+<p class="font-sans text-sm opacity-90">All signatures have been verified and sealed in accordance with inter-departmental protocol.</p>
+<div class="absolute bottom-6 right-6 border border-gray-500/50 p-2 text-[10px] text-gray-400 tracking-widest">OFFICIAL SEAL</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="relative min-h-screen w-full overflow-hidden flex items-end justify-center pb-16 px-8 md:px-16 snap-start snap-always" id="final-forensic-module">
+    <!-- Great Hall Background Image -->
+    <div class="absolute inset-0 z-0 bg-cover bg-center" style="background-image: url('/assets/landing/greatdinnerhall.png');"></div>
+    <div class="absolute inset-0 z-10 bg-black/40 pointer-events-none transition-colors duration-1000" id="base-overlay"></div>
+    <!-- Top Blend Stitch -->
+    <div class="absolute top-0 left-0 w-full h-40 bg-gradient-to-b from-[#121414] to-transparent z-10 pointer-events-none"></div>
+    <!-- Bottom Blend Stitch -->
+    <div class="absolute bottom-0 left-0 w-full h-40 bg-gradient-to-t from-[#121414] to-transparent z-10 pointer-events-none"></div>
+
+    <!-- The Protego Shield Layer (Hidden by default, triggered on hover) -->
+    <div id="protego-shield" class="absolute inset-0 z-15 bg-[radial-gradient(ellipse_at_bottom_right,_var(--tw-gradient-stops))] from-purple-500/40 via-purple-900/20 to-transparent opacity-0 transition-opacity duration-1000 pointer-events-none mix-blend-screen"></div>
+
+    <!-- Content Container -->
+    <div class="relative z-20 w-full max-w-7xl flex flex-col md:flex-row items-end justify-between gap-12">
+        
+        <!-- Left Side: Text Anchor -->
+        <div class="w-full md:w-1/2 flex flex-col pb-4 text-left">
+            <span class="text-purple-400 tracking-[0.4em] text-xs font-bold font-mono uppercase mb-3 block drop-shadow-md">System Overview</span>
+            <h2 class="text-white text-6xl md:text-8xl font-harry tracking-widest mb-6 drop-shadow-[0_4px_15px_rgba(0,0,0,0.9)]">Absolute Provenance</h2>
+            <p class="text-gray-300 font-mono text-sm md:text-base leading-relaxed max-w-md drop-shadow-[0_4px_10px_rgba(0,0,0,1)]">
+                Synthetic reality can destroy an enterprise. We forge an undeniable, cryptographic shield around<br>your truth.
+            </p>
+        </div>
+
+        <!-- Right Side: Interactive Protego Console -->
+        <div class="w-full md:w-[45%] max-w-md relative group cursor-pointer" id="protego-console">
+            
+            <!-- Sleek borderless console with subtle glassmorphism -->
+            <div class="relative bg-transparent border-l-2 border-white/10 pl-6 py-2 transition-all duration-500 hover:border-purple-500/60">
+                
+                <!-- Trigger Header -->
+                <div class="flex items-center justify-between border-b border-white/5 pb-4 mb-6">
+                    <div class="flex items-center gap-3">
+                        <span class="material-symbols-outlined text-purple-400 animate-pulse transition-colors" id="protego-icon">lock</span>
+                        <span class="font-mono text-purple-400 text-xs tracking-widest font-bold drop-shadow-[0_0_8px_rgba(168,85,247,0.5)]">PROTEGO_PROTOCOL</span>
+                    </div>
+                    <span class="font-mono text-[9px] text-gray-500 uppercase tracking-widest transition-colors group-hover:text-purple-400">Hover to Deploy</span>
+                </div>
+
+                <!-- Metrics List -->
+                <div class="flex flex-col gap-8">
+                    
+                    <div class="metric-item opacity-50 transition-all duration-500 transform translate-x-0">
+                        <div class="flex justify-between items-end mb-2">
+                            <span class="font-mono text-white text-sm font-bold tracking-wide drop-shadow-md">Real-Time Interception</span>
+                            <span class="font-mono text-purple-300 text-xl font-bold drop-shadow-[0_0_8px_rgba(216,180,254,0.5)]">12ms</span>
+                        </div>
+                        <p class="font-mono text-[10px] text-gray-400">Threats identified and neutralized in under 12 milliseconds.</p>
+                    </div>
+
+                    <div class="metric-item opacity-50 transition-all duration-500 transform translate-x-0 delay-75">
+                        <div class="flex justify-between items-end mb-2">
+                            <span class="font-mono text-white text-sm font-bold tracking-wide drop-shadow-md">Zero-Trust Precision</span>
+                            <span class="font-mono text-purple-300 text-xl font-bold drop-shadow-[0_0_8px_rgba(216,180,254,0.5)]">0.001%</span>
+                        </div>
+                        <p class="font-mono text-[10px] text-gray-400">99.999% accuracy in separating authentic data from digital glamours.</p>
+                    </div>
+
+                    <div class="metric-item opacity-50 transition-all duration-500 transform translate-x-0 delay-150">
+                        <div class="flex justify-between items-end mb-2">
+                            <span class="font-mono text-white text-sm font-bold tracking-wide drop-shadow-md">Immutable Ledger</span>
+                            <span class="font-mono text-purple-300 text-xl font-bold drop-shadow-[0_0_8px_rgba(216,180,254,0.5)]">256-Bit</span>
+                        </div>
+                        <p class="font-mono text-[10px] text-gray-400">Cryptographic sealing backed by zero-knowledge architecture.</p>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scoped Interactivity Script -->
+    <script>
+        (function() {
+            const trigger = document.getElementById('protego-console');
+            const shield = document.getElementById('protego-shield');
+            const overlay = document.getElementById('base-overlay');
+            const icon = document.getElementById('protego-icon');
+            const metrics = document.querySelectorAll('.metric-item');
+
+            if(trigger && shield) {
+                trigger.addEventListener('mouseenter', () => {
+                    // Activate Shield Background
+                    shield.classList.remove('opacity-0');
+                    shield.classList.add('opacity-100');
+                    overlay.classList.remove('bg-black/40');
+                    overlay.classList.add('bg-black/70'); // Darkens room slightly to make shield pop
+                    
+                    // Update Icon
+                    icon.textContent = 'lock_open';
+                    icon.classList.remove('text-purple-400');
+                    icon.classList.add('text-white', 'drop-shadow-[0_0_10px_#ffffff]');
+                    
+                    // Light up and slide metrics
+                    metrics.forEach(m => {
+                        m.classList.remove('opacity-50');
+                        m.classList.add('opacity-100', 'translate-x-2');
+                    });
+                });
+
+                trigger.addEventListener('mouseleave', () => {
+                    // Deactivate Shield Background
+                    shield.classList.remove('opacity-100');
+                    shield.classList.add('opacity-0');
+                    overlay.classList.remove('bg-black/70');
+                    overlay.classList.add('bg-black/40');
+                    
+                    // Reset Icon
+                    icon.textContent = 'lock';
+                    icon.classList.add('text-purple-400');
+                    icon.classList.remove('text-white', 'drop-shadow-[0_0_10px_#ffffff]');
+                    
+                    // Dim and reset metrics
+                    metrics.forEach(m => {
+                        m.classList.remove('opacity-100', 'translate-x-2');
+                        m.classList.add('opacity-50');
+                    });
+                });
+            }
+        })();
+    </script>
+</section>
+<script class="" src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script class="" src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script class="">
+        const { useState, useEffect, useRef } = React;
+        
+        function SeamScanner() {
+            const [scanPos, setScanPos] = useState(50);
+            const containerRef = useRef(null);
+            const [containerWidth, setContainerWidth] = useState(0);
+
+            useEffect(() => {
+                if (containerRef.current) {
+                    setContainerWidth(containerRef.current.offsetWidth);
+                }
+                const handleResize = () => {
+                    if (containerRef.current) {
+                        setContainerWidth(containerRef.current.offsetWidth);
+                    }
+                };
+                window.addEventListener('resize', handleResize);
+                return () => window.removeEventListener('resize', handleResize);
+            }, []);
+            
+            return React.createElement('div', { ref: containerRef, className: 'relative w-full h-full overflow-hidden bg-black' },
+                React.createElement('img', {
+                    src: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=1000&auto=format&fit=crop',
+                    className: 'absolute inset-0 w-full h-full object-cover',
+                    style: {
+                        filter: 'grayscale(100%) contrast(200%) sepia(100%) hue-rotate(300deg) saturate(1000%)'
+                    }
+                }),
+                React.createElement('div', {
+                    className: 'absolute left-0 top-0 h-full overflow-hidden',
+                    style: { width: `${scanPos}%` }
+                },
+                    React.createElement('img', {
+                        src: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=1000&auto=format&fit=crop',
+                        className: 'absolute top-0 left-0 h-full max-w-none object-cover',
+                        style: { width: containerWidth ? `${containerWidth}px` : '100vw' }
+                    })
+                ),
+                React.createElement('div', {
+                    className: 'absolute top-0 bottom-0 w-0.5 bg-cyan-400 z-20 shadow-[0_0_15px_#00f2ff] pointer-events-none',
+                    style: { left: `${scanPos}%`, transform: 'translateX(-50%)' }
+                }),
+                React.createElement('input', {
+                    type: 'range',
+                    min: '0',
+                    max: '100',
+                    step: '0.1',
+                    value: scanPos,
+                    onChange: (e) => setScanPos(e.target.value),
+                    className: 'absolute inset-0 w-full h-full opacity-0 z-30 cursor-ew-resize patronus-slider'
+                }),
+                React.createElement('div', { className: 'absolute top-4 left-4 z-40 flex items-center gap-2 font-body-sm text-xs text-red-500 bg-black/50 px-2 py-1 rounded backdrop-blur-md pointer-events-none' },
+                    React.createElement('div', { className: 'w-2 h-2 rounded-full bg-red-500 animate-pulse' }),
+                    'LIVE REC - 00:01:24'
+                ),
+                React.createElement('div', { className: 'absolute bottom-0 left-0 w-full p-4 bg-gradient-to-t from-black/80 to-transparent z-40 flex items-center justify-end pointer-events-none' },
+                    React.createElement('span', { className: 'font-mono text-[10px] text-primary/70 shrink-0 font-code-data' }, '00:01:24:15')
+                )
+            );
+        }
+
+        const seamScannerContainer1 = document.getElementById('seam-scanner-root');
+        if (seamScannerContainer1) {
+            const scannerRoot1 = ReactDOM.createRoot(seamScannerContainer1);
+            scannerRoot1.render(React.createElement(SeamScanner));
+        }
+
+        const seamScannerContainer2 = document.getElementById('seam-scanner-root-2');
+        if (seamScannerContainer2) {
+            const scannerRoot2 = ReactDOM.createRoot(seamScannerContainer2);
+            scannerRoot2.render(React.createElement(SeamScanner));
+        }
+
+        const ElasticString = ({ label }) => {
+            const [pullX, setPullX] = useState(0);
+            const [isDragging, setIsDragging] = useState(false);
+            const startX = useRef(0);
+
+            const handleMouseDown = (e) => {
+                setIsDragging(true);
+                startX.current = e.clientX - pullX;
+            };
+
+            const handleMouseMove = (e) => {
+                if (isDragging) {
+                    setPullX(e.clientX - startX.current);
+                }
+            };
+
+            const handleMouseUp = () => {
+                setIsDragging(false);
+                setPullX(0);
+            };
+
+            return React.createElement('div', {
+                    className: 'relative flex flex-col items-center cursor-ew-resize',
+                    onMouseDown: handleMouseDown,
+                    onMouseMove: handleMouseMove,
+                    onMouseUp: handleMouseUp,
+                    onMouseLeave: handleMouseUp
+                },
+                React.createElement('svg', { width: 100, height: 256, style: { overflow: 'visible' } },
+                    React.createElement('line', { x1: 50, y1: 0, x2: 50, y2: 256, stroke: 'rgba(251, 191, 36, 0.2)', strokeWidth: 1, strokeDasharray: '4 4' }),
+                    React.createElement('path', {
+                        d: `M 50 0 Q ${50 + pullX} 128 50 256`,
+                        fill: 'transparent',
+                        stroke: '#fbbf24',
+                        strokeWidth: isDragging ? 4 : 2,
+                        className: 'transition-all duration-75',
+                        style: { filter: isDragging ? 'drop-shadow(0 0 10px #fbbf24)' : 'none' }
+                    })
+                ),
+                React.createElement('div', { className: 'text-[10px] tracking-widest text-amber-400 mt-4 font-mono text-center absolute -bottom-8 left-1/2 -translate-x-1/2' }, label)
+            );
+        };
+
+        const ElasticStrings = () => {
+            return React.createElement(React.Fragment, null,
+                React.createElement(ElasticString, { label: 'OPERATOR_A' }),
+                React.createElement(ElasticString, { label: 'OPERATOR_B' }),
+                React.createElement(ElasticString, { label: 'ANOMALY' })
+            );
+        };
+
+        const elasticStringsContainer = document.getElementById('elastic-strings-root');
+        if (elasticStringsContainer) {
+            const elasticStringsRoot = ReactDOM.createRoot(elasticStringsContainer);
+            elasticStringsRoot.render(React.createElement(ElasticStrings));
+        }
+
+        // Magical Patronus Stardust Effect (Accurate to Harry Potter Site)
+        const stardustContainer = document.getElementById('stardust-container');
+        if (stardustContainer) {
+            let lastX = null;
+            let lastY = null;
+
+            const colors = [
+                { core: '#ffffff', glow: '#ffffff' }, // Stark White
+                { core: '#a5f3fc', glow: '#00e5ff' }, // Bright Cyan
+                { core: '#60a5fa', glow: '#2563eb' }, // Bright Blue
+                { core: '#1e3a8a', glow: '#172554' }  // Deep Navy
+            ];
+
+            window.addEventListener('mousemove', (e) => {
+                const currentX = e.clientX;
+                const currentY = e.clientY;
+                
+                // If it's the first move, just set lastX/lastY
+                if (lastX === null) {
+                    lastX = currentX;
+                    lastY = currentY;
+                    return;
+                }
+
+                // Calculate distance from last point
+                const dx = currentX - lastX;
+                const dy = currentY - lastY;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                // Interpolate to fill gaps when moving mouse fast, capped at 30 particles per event
+                const numParticles = Math.min(Math.max(4, Math.floor(distance / 2)), 30);
+                
+                for (let i = 0; i < numParticles; i++) {
+                    // Interpolate position along the line from lastX to currentX
+                    const progress = Math.random();
+                    const baseX = lastX + (dx * progress);
+                    const baseY = lastY + (dy * progress);
+
+                    const spark = document.createElement('div');
+                    
+                    // Color distribution: mostly cyan and blue, some white, some deep navy
+                    const rand = Math.random();
+                    let colorObj;
+                    if (rand < 0.15) colorObj = colors[0];       // 15% White
+                    else if (rand < 0.65) colorObj = colors[1];  // 50% Cyan
+                    else if (rand < 0.85) colorObj = colors[2];  // 20% Blue
+                    else colorObj = colors[3];                   // 15% Deep Navy
+
+                    // Particles start larger and will shrink as they fade out
+                    const isCore = Math.random() < 0.1;
+                    const size = isCore ? (Math.random() * 4 + 4) : (Math.random() * 3 + 2); // 4-8px core, 2-5px normal
+                    
+                    spark.className = 'absolute rounded-full pointer-events-none mix-blend-screen';
+                    spark.style.width = `${size}px`;
+                    spark.style.height = `${size}px`;
+                    spark.style.backgroundColor = colorObj.core;
+                    spark.style.boxShadow = `0 0 ${size * 2}px ${size * 0.5}px ${colorObj.glow}`;
+                    
+                    // Scatter tightly around the line. Math.pow gives a dense core and sparse edges.
+                    const angle = Math.random() * Math.PI * 2;
+                    const radius = Math.pow(Math.random(), 2) * 22; // Max 22px spread
+                    
+                    const startX = baseX + Math.cos(angle) * radius;
+                    const startY = baseY + Math.sin(angle) * radius;
+
+                    spark.style.left = `${startX}px`;
+                    spark.style.top = `${startY}px`;
+                    
+                    // Very subtle drift (they mostly stay exactly where spawned to form a solid trail)
+                    const driftX = (Math.random() - 0.5) * 8;
+                    const driftY = (Math.random() - 0.5) * 8 - 2; // slight upward drift
+                    
+                    // Lifespan: long trail that fades out slowly (1 to 2.5 seconds)
+                    const duration = 1000 + Math.random() * 1500;
+
+                    // Apply transitions
+                    spark.style.transition = `transform ${duration}ms cubic-bezier(0.33, 1, 0.68, 1), opacity ${duration}ms ease-out`;
+                    spark.style.transform = `translate(0px, 0px) scale(1)`;
+                    
+                    // White core particles are blinding, others vary slightly in initial opacity
+                    spark.style.opacity = isCore ? '1' : (0.5 + Math.random() * 0.5).toString();
+                    spark.style.zIndex = '9999';
+                    
+                    stardustContainer.appendChild(spark);
+                    
+                    // Trigger reflow
+                    void spark.offsetWidth;
+                    
+                    // Start animation: drift very slightly and shrink down to dust
+                    requestAnimationFrame(() => {
+                        spark.style.transform = `translate(${driftX}px, ${driftY}px) scale(0.1)`;
+                        spark.style.opacity = '0';
+                    });
+                    
+                    // Cleanup from DOM
+                    setTimeout(() => {
+                        if (spark.parentNode) {
+                            spark.parentNode.removeChild(spark);
+                        }
+                    }, duration);
+                }
+
+                lastX = currentX;
+                lastY = currentY;
+            });
+
+            // Reset trail head if mouse leaves
+            window.addEventListener('mouseout', () => {
+                lastX = null;
+                lastY = null;
+            });
+        }
+</script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const strings = document.querySelectorAll('.vibrating-string'); 
+  const waveformDisplay = document.getElementById('waveform-display'); 
+  const bars = waveformDisplay ? waveformDisplay.querySelectorAll('div') : [];
+
+  strings.forEach(svg => { 
+    const path = svg.querySelector('.string-path'); 
+    
+    svg.addEventListener('mouseenter', () => { 
+      gsap.to(path, { attr: { d: "M50,0 Q80,125 50,250" }, duration: 0.1, repeat: 5, yoyo: true, ease: "sine.inOut" }); 
+      if(bars.length) { 
+        gsap.to(bars, { height: () => (Math.random() * 80 + 20) + "%", backgroundColor: '#00f2ff', stagger: { amount: 0.2, from: "center" }, duration: 0.2 }); 
+      }
+    }); 
+
+    svg.addEventListener('mouseleave', () => { 
+      gsap.to(path, { attr: { d: "M50,0 Q50,125 50,250" }, duration: 0.5, ease: "elastic.out(1, 0.3)" }); 
+      if(bars.length) { 
+        gsap.to(bars, { backgroundColor: 'rgba(251, 191, 36, 0.6)', duration: 1 }); 
+      }
+    }); 
+  });
+});
+</script>
+<style class="">
+    /* Hide Native Cursor to use DOM Wand Element */
+    @media (min-width: 768px) {
+        * {
+            cursor: none !important;
+        }
+    }
+
+    .truth-lens-layer {
+        -webkit-mask-image: radial-gradient(circle 90px at var(--cursor-x) var(--cursor-y), transparent 0%, transparent 80px, black 120px);
+        mask-image: radial-gradient(circle 90px at var(--cursor-x) var(--cursor-y), transparent 0%, transparent 80px, black 120px);
+    }
+</style>
+
+<!-- Custom Wand Cursor DOM Element -->
+<div id="wand-cursor" class="fixed top-0 left-0 w-12 h-12 pointer-events-none z-[10000] hidden md:block transition-transform duration-75 ease-out will-change-transform" style="transform: translate3d(-100px, -100px, 0);">
+    <img src="/assets/landing/wand.png" class="w-full h-full object-contain -rotate-12 drop-shadow-[0_0_10px_#00f2ff]">
+</div>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const wand = document.getElementById('wand-cursor');
+        if(wand) {
+            document.addEventListener('mousemove', (e) => {
+                // Pin the wand tip to the actual mouse coordinate
+                wand.style.transform = `translate3d(${e.clientX - 4}px, ${e.clientY - 4}px, 0)`;
+            });
+            // Make wand glow when hovering interactive elements
+            document.querySelectorAll('a, button, .cursor-pointer, input').forEach(el => {
+                el.addEventListener('mouseenter', () => wand.classList.add('scale-125', 'brightness-150'));
+                el.addEventListener('mouseleave', () => wand.classList.remove('scale-125', 'brightness-150'));
+            });
+        }
+    });
+</script>
+<script class="">
+document.addEventListener("DOMContentLoaded", () => {
+    const lensWrapper = document.getElementById('truth-lens-wrapper');
+    const cipherPanel = document.getElementById('cipher-panel');
+    const lensContainer = document.getElementById('lens-container');
+    const layerA = lensContainer ? lensContainer.querySelector('.truth-lens-layer') : null;
+    
+    if (lensWrapper && cipherPanel && lensContainer && layerA) {
+        cipherPanel.addEventListener('mousemove', (e) => {
+            const rect = lensContainer.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            // Only update if inside the content area to prevent clipping bugs
+            if (x >= 0 && x <= rect.width && y >= 0 && y <= rect.height) {
+                layerA.style.setProperty('--cursor-x', `${x}px`);
+                layerA.style.setProperty('--cursor-y', `${y}px`);
+            }
+        });
+        
+        cipherPanel.addEventListener('mouseleave', () => {
+            // Move mask off-screen smoothly when leaving the panel
+            layerA.style.setProperty('--cursor-x', `-1000px`);
+            layerA.style.setProperty('--cursor-y', `-1000px`);
+        });
+    }
+});
+</script>
+<section class="relative min-h-screen w-full flex items-center justify-center overflow-hidden snap-start snap-always" id="harry-potter-reveal"><div class="absolute inset-0 z-0 bg-cover bg-center" style="background-image: url('/assets/landing/hogwartsstation.png'); background-size: cover; background-position: center center;"></div><div class="absolute inset-0 z-10 bg-black/20"></div>
+<!-- Top Blend Stitch -->
+<div class="absolute top-0 left-0 w-full h-40 bg-gradient-to-b from-[#121414] to-transparent z-10 pointer-events-none"></div>
+<!-- Bottom Blend Stitch -->
+<div class="absolute bottom-0 left-0 w-full h-40 bg-gradient-to-t from-[#121414] to-transparent z-10 pointer-events-none"></div>
+<div class="relative min-h-screen flex flex-col items-center justify-center p-8 z-20"><div class="text-center mb-12"><span class="font-mono text-[#c29b74] tracking-[0.3em] text-xs font-bold uppercase mb-2 block text-center">DEPARTMENT OF MYSTERIES</span><h2 class="text-7xl md:text-8xl text-white font-harry tracking-widest text-center drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)]">The Golden Trio</h2></div><div class="flex flex-col md:flex-row gap-8 items-center justify-center w-full max-w-6xl z-30"><div class="group relative w-80 h-[440px] rounded-2xl p-6 flex flex-col justify-between overflow-hidden bg-transparent border border-white/20 backdrop-blur-none transition-all duration-500 cursor-pointer hover:bg-white/5 hover:backdrop-blur-md hover:scale-105 hover:shadow-[0_0_30px_rgba(0,242,255,0.15)] hover:border-cyan-400/50"><div class="relative w-full h-56 rounded-xl overflow-hidden border border-white/10 mb-4 bg-gray-900"><img alt="Debjeet Mazumder" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" src="/assets/landing/debjeet.png"><span class="absolute top-3 left-3 bg-cyan-950/80 border border-cyan-400/50 text-cyan-300 font-mono text-[10px] px-2 py-0.5 rounded tracking-widest uppercase">THE CHOSEN ONE</span></div><div class="flex flex-col gap-1"><span class="font-mono text-cyan-400 text-xs tracking-widest">Co-Founder &amp; AI ENGINEER</span><h3 class="text-white text-2xl font-serif font-bold">Debjeet Mazumder</h3><p class="text-xs font-mono mt-1 text-white">Neural architecture design and LLM heuristic core pipeline.</p></div></div><div class="group relative w-80 h-[440px] rounded-2xl p-6 flex flex-col justify-between overflow-hidden bg-transparent border border-white/20 backdrop-blur-none transition-all duration-500 cursor-pointer hover:bg-white/5 hover:backdrop-blur-md hover:scale-105 hover:shadow-[0_0_30px_rgba(0,242,255,0.15)] hover:border-cyan-400/50"><div class="relative w-full h-56 rounded-xl overflow-hidden border border-white/10 mb-4 bg-gray-900"><img alt="Mehul Kumar Jaiswal" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" src="/assets/landing/mehul.png"><span class="absolute top-3 left-3 bg-amber-950/80 border border-amber-400/50 text-amber-300 font-mono text-[10px] px-2 py-0.5 rounded tracking-widest uppercase">THE STRATEGIST</span></div><div class="flex flex-col gap-1"><span class="font-mono text-amber-400 text-xs tracking-widest">FOUNDER &amp; SYSTEMS LEAD</span><h3 class="text-white text-2xl font-serif font-bold">Mehul K. Jaiswal</h3><p class="text-xs font-mono mt-1 text-white">Distributed cloud infrastructure and low-latency API orchestrator.</p></div></div><div class="group relative w-80 h-[440px] rounded-2xl p-6 flex flex-col justify-between overflow-hidden bg-transparent border border-white/20 backdrop-blur-none transition-all duration-500 cursor-pointer hover:bg-white/5 hover:backdrop-blur-md hover:scale-105 hover:shadow-[0_0_30px_rgba(0,242,255,0.15)] hover:border-cyan-400/50"><div class="relative w-full h-56 rounded-xl overflow-hidden border border-white/10 mb-4 bg-gray-900"><img alt="Debadrita Baksi" class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" src="/assets/landing/debadrita.png"><span class="absolute top-3 left-3 bg-purple-950/80 border border-purple-400/50 text-purple-300 font-mono text-[10px] px-2 py-0.5 rounded tracking-widest uppercase">THE ARCHITECT</span></div><div class="flex flex-col gap-1"><span class="font-mono text-purple-500 text-xs tracking-widest">LEAD UI / UX DEVELOPER</span><h3 class="text-white text-2xl font-serif font-bold">Debadrita Baksi</h3><p class="text-xs font-mono mt-1 text-white">Immersive dark-fantasy interfaces, GSAP animations, and visual systems.</p></div></div></div></div>
+<!-- Dobby Image on Bottom Right -->
+<img alt="Dobby" class="absolute bottom-4 right-4 md:right-10 z-50 h-48 md:h-64 object-contain pointer-events-none" src="/assets/landing/dobby.png">
+</section>
+<!-- ========================================== -->
+<!-- ========================================== -->
+<!-- Swapped bg-cover for bg-[size:100%_100%] to force the full top-to-bottom gradient to always be visible regardless of zoom level -->
+<footer class="w-full pt-8 pb-6 relative z-50 bg-[size:100%_100%] bg-center bg-no-repeat snap-end" style="background-image: url('/assets/landing/footerbg.png');">
+    <!-- Top Blend Stitch -->
+    <div class="absolute top-0 left-0 w-full h-40 bg-gradient-to-b from-[#121414] to-transparent z-10 pointer-events-none"></div>
+    <div class="max-w-5xl mx-auto px-6 flex flex-col items-center text-center relative z-20">
+        
+        <!-- Top Section: Logo & Relocated Deathly Hallows Return-to-Top -->
+        <div class="relative flex flex-col items-center justify-center w-full mb-8 pb-6 border-b border-white/5">
+            
+            <!-- Center Top: Deathly Hallows Button (No Box, No Text) -->
+            <div class="flex items-center justify-center mb-4">
+                <button class="group cursor-pointer transition-transform hover:scale-110 focus:outline-none" onclick="document.getElementById('main-scroller-container').scrollTo({top: 0, behavior: 'smooth'})">
+                <!-- Changed to white with a dark drop shadow so it pops against the bright starry sky -->
+                <svg class="text-white/90 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] group-hover:text-electric-cyan group-hover:drop-shadow-[0_0_10px_#00f2ff] transition-all duration-300" fill="none" height="32" stroke="currentColor" stroke-width="2" viewBox="0 0 100 100" width="32">
+                    <!-- Triangle (Cloak) -->
+                    <polygon points="50,15 90,85 10,85" stroke-linejoin="round"></polygon>
+                    <!-- Line (Wand) -->
+                    <line stroke-linecap="round" x1="50" x2="50" y1="15" y2="85"></line>
+                    <!-- Circle (Stone) -->
+                    <circle cx="50" cy="61.5" r="23.5"></circle>
+                </svg>
+                </button>
+            </div>
+            
+            <!-- Center Bottom: Metallic Harry Potter Font Logo -->
+            <h2 class="text-6xl md:text-8xl tracking-widest drop-shadow-[0_0_20px_rgba(192,192,192,0.5)] m-0 leading-none" style="font-family: 'Harry P', serif; background: linear-gradient(180deg, #ffffff 0%, #c0c0c0 45%, #708090 55%, #e0e0e0 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">PATRONUS</h2>
+        </div>
+
+        <!-- Middle Section: Hogwarts House Seals (Real Images) -->
+        <div class="flex flex-wrap items-center justify-center gap-8 md:gap-12 mb-10">
+            
+            <!-- Gryffindor -->
+            <div class="relative group cursor-pointer">
+                <div class="w-[85px] h-[85px] flex items-center justify-center transition-transform duration-300 group-hover:scale-110 group-hover:drop-shadow-[0_0_20px_rgba(239,68,68,0.6)]">
+                    <img alt="Gryffindor Badge" class="w-full h-full object-contain scale-[1.25]" src="/assets/landing/footerlion.png" />
+                </div>
+                <!-- Popup Tooltip -->
+                <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-4 w-56 p-3 bg-black/95 border border-red-500/50 rounded-lg backdrop-blur-xl opacity-0 scale-90 pointer-events-none group-hover:opacity-100 group-hover:scale-100 transition-all duration-300 z-50 shadow-[0_15px_40px_rgba(239,68,68,0.3)]">
+                    <h4 class="font-serif text-red-400 text-sm font-bold border-b border-red-500/30 pb-1 mb-2 uppercase tracking-widest">Gryffindor</h4>
+                    <p class="font-mono text-[10px] text-gray-300 leading-relaxed text-left">Bravery, daring, nerve, and chivalry. The critical path to direct, unapologetic threat neutralisation.</p>
+                    <div class="absolute -bottom-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-black/95 border-b border-r border-red-500/50 rotate-45"></div>
+                </div>
+            </div>
+
+            <!-- Slytherin -->
+            <div class="relative group cursor-pointer">
+                <div class="w-[85px] h-[85px] flex items-center justify-center transition-transform duration-300 group-hover:scale-110 group-hover:drop-shadow-[0_0_20px_rgba(16,185,129,0.6)]">
+                    <img alt="Slytherin Badge" class="w-full h-full object-contain scale-[1.25]" src="/assets/landing/footersnake.png" />
+                </div>
+                <!-- Popup Tooltip -->
+                <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-4 w-56 p-3 bg-black/95 border border-emerald-500/50 rounded-lg backdrop-blur-xl opacity-0 scale-90 pointer-events-none group-hover:opacity-100 group-hover:scale-100 transition-all duration-300 z-50 shadow-[0_15px_40px_rgba(16,185,129,0.3)]">
+                    <h4 class="font-serif text-emerald-400 text-sm font-bold border-b border-emerald-500/30 pb-1 mb-2 uppercase tracking-widest">Slytherin</h4>
+                    <p class="font-mono text-[10px] text-gray-300 leading-relaxed text-left">Cunning, ambition, and resourcefulness. Deep adversarial detection and shadow pixel forensics.</p>
+                    <div class="absolute -bottom-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-black/95 border-b border-r border-emerald-500/50 rotate-45"></div>
+                </div>
+            </div>
+
+            <!-- Ravenclaw -->
+            <div class="relative group cursor-pointer">
+                <div class="w-[85px] h-[85px] flex items-center justify-center transition-transform duration-300 group-hover:scale-110 group-hover:drop-shadow-[0_0_20px_rgba(59,130,246,0.6)]">
+                    <img alt="Ravenclaw Badge" class="w-full h-full object-contain scale-[1.25]" src="/assets/landing/footerravenclaw.png" />
+                </div>
+                <!-- Popup Tooltip -->
+                <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-4 w-56 p-3 bg-black/95 border border-blue-500/50 rounded-lg backdrop-blur-xl opacity-0 scale-90 pointer-events-none group-hover:opacity-100 group-hover:scale-100 transition-all duration-300 z-50 shadow-[0_15px_40px_rgba(59,130,246,0.3)]">
+                    <h4 class="font-serif text-blue-400 text-sm font-bold border-b border-blue-500/30 pb-1 mb-2 uppercase tracking-widest">Ravenclaw</h4>
+                    <p class="font-mono text-[10px] text-gray-300 leading-relaxed text-left">Intelligence, knowledge, and wit. Linguistic pattern analysis and advanced LLM cognitive intercepts.</p>
+                    <div class="absolute -bottom-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-black/95 border-b border-r border-blue-500/50 rotate-45"></div>
+                </div>
+            </div>
+
+            <!-- Hufflepuff -->
+            <div class="relative group cursor-pointer">
+                <div class="w-[85px] h-[85px] flex items-center justify-center transition-transform duration-300 group-hover:scale-110 group-hover:drop-shadow-[0_0_20px_rgba(251,191,36,0.6)]">
+                    <img alt="Hufflepuff Badge" class="w-full h-full object-contain scale-[1.25]" src="/assets/landing/footerhufflepuff.png" />
+                </div>
+                <!-- Popup Tooltip -->
+                <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-4 w-56 p-3 bg-black/95 border border-amber-500/50 rounded-lg backdrop-blur-xl opacity-0 scale-90 pointer-events-none group-hover:opacity-100 group-hover:scale-100 transition-all duration-300 z-50 shadow-[0_15px_40px_rgba(251,191,36,0.3)]">
+                    <h4 class="font-serif text-amber-400 text-sm font-bold border-b border-amber-500/30 pb-1 mb-2 uppercase tracking-widest">Hufflepuff</h4>
+                    <p class="font-mono text-[10px] text-gray-300 leading-relaxed text-left">Dedication, patience, and loyalty. Unyielding structural integrity checks and immutable ledger logs.</p>
+                    <div class="absolute -bottom-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-black/95 border-b border-r border-amber-500/50 rotate-45"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Section: Status & Copyright -->
+        <div class="flex flex-col md:flex-row items-center md:items-end justify-between w-full border-t border-white/5 pt-6 gap-6 md:gap-0">
+            
+            <!-- Left Side: Status Block -->
+            <div class="flex flex-col items-center md:items-start gap-2 font-mono">
+                <!-- Added black/30 background with blur and text-white/90 for legibility against the pink nebula -->
+                <div class="flex items-center gap-2 text-[10px] text-white/90 drop-shadow-md tracking-widest bg-black/30 backdrop-blur-sm px-4 py-1.5 rounded border border-white/20 shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
+                    <div class="w-1.5 h-1.5 rounded-full bg-[#24AEFF] animate-pulse shadow-[0_0_8px_#151B54]"></div>
+                    <span>ZERO-TRUST SHELL: <span class="text-[#24AEFF] font-bold">ACTIVE</span></span>
+                </div>
+                <div class="text-[9px] text-white/80 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] font-bold tracking-widest uppercase mt-1">
+                    // Mischief Managed. Session Secured.
+                </div>
+            </div>
+            
+            <!-- Right Side: Copyright -->
+            <div class="flex flex-col items-center md:items-end gap-1 font-mono text-[9px] text-white/80 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] font-bold tracking-[0.15em] uppercase">
+                <p>Forged with magic and zero-trust architecture.</p>
+                <p>&copy; 2026 Crafted by The Golden Trio.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Extreme Bottom Right Audio Toggle (Absolute to Footer) -->
+    <button id="audio-toggle" class="absolute bottom-6 right-6 md:right-10 group cursor-pointer transition-transform hover:scale-110 focus:outline-none flex items-center justify-center z-50">
+        <svg id="icon-sound-on" class="w-10 h-10 text-cyan-500/80 group-hover:text-cyan-400 drop-shadow-[0_0_15px_rgba(6,182,212,0.6)] transition-all duration-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+        </svg>
+        <svg id="icon-sound-off" class="hidden w-10 h-10 text-gray-500/80 group-hover:text-red-400 drop-shadow-[0_0_15px_rgba(248,113,113,0.6)] transition-all duration-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75L19.5 12m0 0l2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+        </svg>
+    </button>
+</footer>
+
+
+</div>
+
+<!-- ========================================== -->
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const nodes = document.querySelectorAll(".threat-node");
+        const modal = document.getElementById("historical-terminal-modal");
+        const terminalOutput = document.getElementById("terminal-output");
+        
+        // 1. MAGNETIC HOVER PHYSICS
+        window.addEventListener("mousemove", (e) => {
+            const mouseX = e.clientX;
+            const mouseY = e.clientY;
+
+            nodes.forEach(node => {
+                const rect = node.getBoundingClientRect();
+                const nodeCenterX = rect.left + rect.width / 2;
+                const nodeCenterY = rect.top + rect.height / 2;
+                
+                const distX = mouseX - nodeCenterX;
+                const distY = mouseY - nodeCenterY;
+                const distance = Math.sqrt(distX * distX + distY * distY);
+
+                if (distance < 100) {
+                    const pullX = (distX / distance) * (100 - distance) * 0.15;
+                    const pullY = (distY / distance) * (100 - distance) * 0.15;
+                    
+                    gsap.to(node, { x: pullX, y: pullY, duration: 0.3, ease: "power2.out" });
+                } else {
+                    gsap.to(node, { x: 0, y: 0, duration: 0.5, ease: "elastic.out(1, 0.3)" });
+                }
+            });
+        });
+
+        // 2. TERMINAL CLICK LOGIC
+        const threatDatabase = {
+            "alpha": [
+                "[SYS_LOG] -> LLM hallucination anomaly detected.",
+                "-> Heuristic filters bypassed by malicious prompt.",
+                "-> ACTION: Filters updated by Debjeet. Threat mitigated."
+            ],
+            "beta": [
+                "[NET_SEC] -> API rate limit violently breached.",
+                "-> Unauthorized payload attempting infrastructure drop.",
+                "-> ACTION: Intercepted by Mehul. Node isolated and purged."
+            ],
+            "gamma": [
+                "[UX_FORENSIC] -> Case 404: Deepfake Video Intercepted.",
+                "-> Facial geometry mismatch detected in shadow rendering.",
+                "-> ACTION: Structural mesh verified by Debadrita. Payload neutralized."
+            ]
+        };
+
+        let typingInterval;
+
+        nodes.forEach(node => {
+            node.addEventListener("click", () => {
+                const cluster = node.getAttribute("data-cluster");
+                const logs = threatDatabase[cluster];
+                
+                modal.classList.remove("opacity-0", "scale-95", "pointer-events-none");
+                modal.classList.add("opacity-100", "scale-100", "pointer-events-auto");
+
+                clearInterval(typingInterval);
+                terminalOutput.innerHTML = "";
+                
+                // 3. TYPEWRITER EFFECT
+                let logIndex = 0;
+                let charIndex = 0;
+                
+                let currentP = document.createElement("p");
+                currentP.className = "mb-2 text-cyan-300";
+                terminalOutput.appendChild(currentP);
+
+                typingInterval = setInterval(() => {
+                    if (logIndex < logs.length) {
+                        if (charIndex < logs[logIndex].length) {
+                            currentP.textContent += logs[logIndex].charAt(charIndex);
+                            charIndex++;
+                            modal.scrollTop = modal.scrollHeight;
+                        } else {
+                            logIndex++;
+                            charIndex = 0;
+                            if (logIndex < logs.length) {
+                                currentP = document.createElement("p");
+                                currentP.className = "mb-2 text-cyan-300";
+                                terminalOutput.appendChild(currentP);
+                            }
+                        }
+                    } else {
+                        clearInterval(typingInterval);
+                        const doneP = document.createElement("p");
+                        doneP.className = "mt-4 text-emerald-400 opacity-80 text-[10px] tracking-widest";
+                        doneP.textContent = "[ THREAT NEUTRALIZED. LOG SAVED. ]";
+                        terminalOutput.appendChild(doneP);
+                    }
+                }, 20); // typing speed
+            });
+        });
+    });
+</script>
+
+<div id="snapdom-sandbox" data-snapdom-sandbox="true" aria-hidden="true" style="position: absolute; left: -9999px; top: -9999px; width: 0px; height: 0px; overflow: hidden;"></div>
+<script src="/spatialAudio.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const audioToggle = document.getElementById('audio-toggle');
+        const iconOn = document.getElementById('icon-sound-on');
+        const iconOff = document.getElementById('icon-sound-off');
+
+        if (audioToggle && window.PatronusSpatialAudio) {
+            // Initial sync
+            if (window.PatronusSpatialAudio.isMuted()) {
+                iconOn.classList.add('hidden');
+                iconOff.classList.remove('hidden');
+            } else {
+                iconOn.classList.remove('hidden');
+                iconOff.classList.add('hidden');
+            }
+
+            audioToggle.addEventListener('click', () => {
+                window.PatronusSpatialAudio.toggleMute();
+                if (window.PatronusSpatialAudio.isMuted()) {
+                    iconOn.classList.add('hidden');
+                    iconOff.classList.remove('hidden');
+                } else {
+                    iconOn.classList.remove('hidden');
+                    iconOff.classList.add('hidden');
+                }
+            });
+        }
+    });
+</script>
+<script>
+    document.addEventListener('pointerdown', () => { 
+        if (window.PatronusSpatialAudio) window.PatronusSpatialAudio.init(); 
+    }, { once: true });
+</script>
+<script src="/vanilla_bridge.js"></script>
+</body></html>

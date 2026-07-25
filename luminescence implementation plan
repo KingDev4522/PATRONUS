@@ -1,0 +1,197 @@
+# 🛡️ PATRONUS FORENSICS: MASTER IMPLEMENTATION BLUEPRINT
+
+### (Post-Training Inference Engine, Pipeline Integration & UI Specifications)
+
+---
+
+## 🏛️ SECTION 1: ARCHITECTURAL PHILOSOPHY & ISOLATION BOUNDARIES
+
+You are integrating a specialized **Human Biometric Photometric Sidecar** into the Patronus detection stack. This engine analyzes high-frequency lighting and second-derivative spatial gradients to detect synthetic face manipulation (e.g., StyleGAN2, deepfakes, face swaps).
+
+### Core Operating Principles
+
+* **Hardware Boundary:** **100% CPU-bound execution**. The sidecar must explicitly bypass CUDA/GPU to prevent VRAM contention with Patronus's primary GPU models (ResNet, ConvNeXt, YOLO).
+* **Execution Safety:** **Zero-Impact Fail-Safe Architecture**. If the sidecar fails (missing model weight, corrupt frame, or unexpected exception), it must fail silently, log the error internally, and return a fallback contract (`{"status": "disabled", "anomaly_score_pct": -1.0}`). It **must never** crash the main WebSocket stream or block video frame throughput.
+* **Stateless Processing:** The engine operates strictly frame-by-frame on in-memory NumPy arrays ($BGR$) without writing temporary image files to disk.
+
+---
+
+## 📁 SECTION 2: FILE & DIRECTORY ARTIFACT MAP
+
+The model training phase is **COMPLETE**. The weights file `luminescence_mobilenet.pth` has been generated and placed in the backend repository. The target file structure is organized as follows:
+
+```text
+PATRONUS/
+└── backend/
+    ├── ml/
+    │   ├── luminescence_engine.py  <-- [TO BE CREATED: Standalone CPU Inference Engine]
+    │   ├── mod1_pipeline.py        <-- [TO BE INJECTED: Video Processing Stream]
+    │   └── mod2_pipeline.py        <-- [TO BE INJECTED: Single Image Processing Stream]
+    └── weights/
+        └── luminescence_mobilenet.pth <-- [EXISTING ARTIFACT: Fine-tuned MobileNetV2 Weights]
+
+```
+
+---
+
+## 🔬 SECTION 3: ENGINE WORKFLOW & MATHEMATICAL DATA FLOW
+
+When a frame is passed to `luminescence_engine.py`, it executes a 5-step forensic processing pipeline:
+
+```text
+Raw BGR Frame (NumPy Array)
+           │
+           ▼
+┌─────────────────────────────────────────┐
+│ 1. Face Isolation (OpenCV Haar Cascade)  │
+│    └─► Fallback: Full Frame if no face  │
+└─────────────────────────────────────────┘
+           │
+           ▼
+┌─────────────────────────────────────────┐
+│ 2. Grayscale Luminescence Conversion    │
+│    Y = 0.299R + 0.587G + 0.114B         │
+└─────────────────────────────────────────┘
+           │
+           ▼
+┌─────────────────────────────────────────┐
+│ 3. Spatial Resizing & Tensor Scaling    │
+│    Explicit Resize to (224 x 224)       │
+└─────────────────────────────────────────┘
+           │
+           ▼
+┌─────────────────────────────────────────┐
+│ 4. Laplacian Edge Gradient Filter       │
+│    cv2.Laplacian(matrix, CV_64F)        │
+│    └─► Base64 PNG Stream Generation     │
+└─────────────────────────────────────────┘
+           │
+           ▼
+┌─────────────────────────────────────────┐
+│ 5. CPU MobileNetV2 Forward Pass          │
+│    Normalize -> Sigmoid -> Percentage   │
+└─────────────────────────────────────────┘
+
+```
+
+### Detailed Mathematical & Processing Steps
+
+1. **Face Region Extraction:** The input array is converted to grayscale to run OpenCV's default frontal face Haar Cascade (`haarcascade_frontalface_default.xml`).
+* If a face bounding box $(x, y, w, h)$ is detected, the region of interest (ROI) is cropped.
+* If no face is detected, the engine falls back gracefully to processing the entire frame matrix.
+
+
+2. **Luminescence Extraction:** Converts the 3-channel BGR matrix to single-channel Grayscale using standard ITU-R Recommendation BT.601 luminance weights:
+
+$$Y = 0.299R + 0.587G + 0.114B$$
+
+
+3. **Spatial Normalization:** Resizes the single-channel matrix strictly to $224 \times 224$ pixels using area interpolation (`cv2.INTER_AREA`).
+4. **Laplacian Second-Derivative Filter:** Applies the discrete 2D Laplacian operator to isolate high-frequency spatial lighting transitions:
+
+$$\Delta L = \frac{\partial^2 L}{\partial x^2} + \frac{\partial^2 L}{\partial y^2}$$
+
+
+
+The resulting matrix is converted to absolute values (`np.uint8`) and encoded into a Base64 PNG string (`data:image/png;base64,...`) for direct UI rendering.
+5. **MobileNetV2 Tensor Forward Pass:**
+* The single-channel Laplacian map is duplicated into 3 identical channels to match MobileNetV2's expected input layer format.
+* Standard ImageNet normalization is applied: `mean=[0.485, 0.456, 0.406]`, `std=[0.229, 0.224, 0.225]`.
+* Input shape is cast to `(1, 3, 224, 224)` and passed to `luminescence_mobilenet.pth` running strictly on `device="cpu"`.
+* The single linear output logit is squashed via Sigmoid ($\sigma(x) = \frac{1}{1 + e^{-x}}$) and multiplied by $100$ to produce a 2-decimal percentage score (`anomaly_score_pct`).
+
+
+
+---
+
+## ⚙️ SECTION 4: PIPELINE INJECTION SPECIFICATIONS
+
+### 1. Module 2 Pipeline (`mod2_pipeline.py` — Single Image Stream)
+
+* **Execution Pattern:** Synchronous, 1:1 evaluation.
+* **Trigger Point:** Injected after primary model inferences (ResNet / ConvNeXt / Gemini) and before JSON construction.
+* **Behavior:** Receives the single image frame, runs `analyze_photometrics(image_frame)`, and appends the resulting dictionary directly to the response payload under the `photometric_forensics` key.
+
+### 2. Module 1 Pipeline (`mod1_pipeline.py` — Video Stream)
+
+* **Execution Pattern:** Keyframe Sampling Loop.
+* **Trigger Point:** Injected during or after video frame iteration.
+* **Behavior:**
+* Iterates through video frames sampling **1 frame every 30 frames** (~1 FPS for standard 30fps video streams) to conserve CPU cycles.
+* Tracks the highest `anomaly_score_pct` encountered across all sampled keyframes.
+* Records the timestamp string (`00:XX`) of the frame exhibiting the peak anomaly.
+* Appends only the peak anomaly payload to the final WebSocket payload to prevent network saturation.
+
+
+
+---
+
+## 📡 SECTION 5: WEBSOCKET DATA CONTRACT SPECIFICATION
+
+The backend output contract appended to the main Patronus JSON response must match this schema:
+
+```json
+{
+  "photometric_forensics": {
+    "status": "success",
+    "anomaly_score_pct": 92.45,
+    "precision_pct": 94.2,
+    "specificity_pct": 96.1,
+    "laplacian_map_base64": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...",
+    "timestamp": "00:03"
+  }
+}
+
+```
+
+### Field Definitions
+
+* `status`: `"success"` or `"disabled"`.
+* `anomaly_score_pct`: Floating point value between `0.0` and `100.0` indicating fake lighting probability. Default on fallback is `-1.0`.
+* `precision_pct`: Hardcoded model precision benchmark (`94.2%`).
+* `specificity_pct`: Hardcoded model specificity benchmark (`96.1%`).
+* `laplacian_map_base64`: Encoded PNG string representing the $224 \times 224$ 2nd-derivative illumination map for visual verification in the UI.
+* `timestamp`: Formatted string (`00:XX`) indicating frame offset (Module 1 Video only).
+
+---
+
+## 🎨 SECTION 6: FRONTEND UI RENDERING CONTRACT
+
+### Visibility Rule
+
+The frontend dashboard must inspect `payload.photometric_forensics.anomaly_score_pct`:
+
+* If `anomaly_score_pct <= -1.0` or `status === "disabled"`, the entire component remains unrendered/hidden.
+* If `anomaly_score_pct > -1.0`, render the **Biometric Photometric Luminescence Card**.
+
+### UI Component Structural Requirements
+
+1. **Header Zone:** Title displaying `🔬 BIOMETRIC PHOTOMETRIC LUMINESCENCE ANALYSIS`. If a timestamp exists, display a high-contrast badge: `Peak Anomaly Frame @ {timestamp}`.
+2. **Visual Inspection Column (Left):** Render the `<img src={laplacian_map_base64} />` thumbnail with a subtext caption: `2nd-Derivative Laplacian Gradient Map (224x224)`.
+3. **Quantitative Forensics Column (Right):**
+* **Primary Metric:** Big numerical display of `anomaly_score_pct%` with a conditional breach tag (e.g., `[LIGHTING BREACH]` if score $> 50\%$).
+* **Benchmark Metrics Grid:** Secondary readout of model static validation benchmarks (`Precision: 94.2%`, `Specificity: 96.1%`).
+
+
+
+---
+
+## 🛠️ SECTION 7: DEPENDENCY MANIFEST & ANTI-GRAVITY AUDIT INSTRUCTIONS
+
+To verify codebase compatibility prior to code generation, Anti-Gravity (IDE AI) should review the environment against these requirements:
+
+### Required Python Libraries
+
+* `torch` & `torchvision` (CPU-compatible installation)
+* `opencv-python` / `opencv-python-headless` (For Haar cascades, Laplacian operator, and image color conversions)
+* `Pillow` (For PyTorch Image transformations)
+* `numpy` (For matrix manipulation)
+
+### Anti-Gravity Review Directives
+
+When analyzing this blueprint against the codebase, Anti-Gravity should verify:
+
+1. Are OpenCV, PyTorch, and Torchvision properly imported in the active backend environment?
+2. Are `mod1_pipeline.py` and `mod2_pipeline.py` constructing JSON responses at a single exit point where `final_json_payload["photometric_forensics"]` can be appended safely?
+3. Is `backend/weights/luminescence_mobilenet.pth` present and accessible via relative pathing from `backend/ml/`?
+4. Are there any existing global Exception handlers that might inadvertently intercept our internal `try...except` fallbacks?
