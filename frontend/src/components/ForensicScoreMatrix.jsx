@@ -5,6 +5,22 @@ export default function ForensicScoreMatrix({ elaScore, dctScore, diffusionScore
   const result = useJobStore((state) => state.result);
   const hasFace = result ? result.has_face : true; // Default to true if undefined
   
+  // Calculate fused score dynamically to ensure it works for past/future jobs
+  const activeScores = [diffusionScore, geminiScore];
+  if (hasFace && deepfakeScore > 0) {
+      activeScores.push(deepfakeScore);
+  }
+  const fusedScore = result?.fused_score !== undefined 
+      ? result.fused_score 
+      : (activeScores.length > 0 ? activeScores.reduce((a, b) => a + (b || 0), 0) / activeScores.length : 0);
+  
+  const verdict = result?.verdict || "INCONCLUSIVE";
+  const getVerdictColor = (v) => {
+      if (v === "AUTHENTIC") return "#00E676";
+      if (v === "SYNTHETIC") return "#FF0266";
+      return "#FFD700"; // INCONCLUSIVE
+  };
+
   const scores = [
     { label: "Error Level Analysis (Splicing)", value: elaScore, color: "#00F0FF", bypass: false }, // Neon Blue
     { label: "2D DCT (Frequency Morphing)", value: dctScore, color: "#B2FF59", bypass: false }, // Neon Green
@@ -37,6 +53,16 @@ export default function ForensicScoreMatrix({ elaScore, dctScore, diffusionScore
             </div>
           </div>
         ))}
+      </div>
+      
+      {/* NEW: FUSED VERDICT SECTION */}
+      <div className="mt-2 pt-3 border-t border-white/10 flex justify-between items-center">
+        <span className="text-gray-400 font-mono text-xs tracking-widest uppercase">Fused Verdict (Average)</span>
+        <div className="flex items-center gap-2 font-mono">
+          <span className="text-lg font-bold" style={{ color: getVerdictColor(verdict) }}>
+            {verdict} ({(fusedScore * 100).toFixed(1)}%)
+          </span>
+        </div>
       </div>
     </div>
   );

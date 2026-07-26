@@ -377,7 +377,20 @@ async def run_module1_pipeline(job_id: str, file_path: str):
                 "heatmap": f["heatmap"]
             })
             
+        # --- INJECTION: PHOTOMETRIC LUMINESCENCE FORENSICS (VIDEO KEYFRAMES) ---
+        try:
+            from backend.ml.luminescence_engine import analyze_video_photometrics
+            
+            if "frames_bgr" in locals() and frames_bgr and "frames_meta" in locals() and frames_meta:
+                photo_res = await asyncio.to_thread(analyze_video_photometrics, frames_bgr, frames_meta)
+            else:
+                photo_res = {"status": "disabled", "anomaly_score_pct": -1.0}
+        except Exception as e:
+            await emit_log(job_id, "SYSTEM", f"[WARNING] Photometric sidecar bypassed: {str(e)}", color="yellow")
+            photo_res = {"status": "disabled", "anomaly_score_pct": -1.0}
+
         result_payload = {
+            "photometric_forensics": photo_res,
             "module_type": 1,
             "file_hash": actual_file_hash,
             "duration_ms": duration_ms,
@@ -386,9 +399,9 @@ async def run_module1_pipeline(job_id: str, file_path: str):
             "audio_available": audio_available,
             
             # The Split 3-Gauge Metrics
-            "resnet_face_score": float(resnet_face_score),
-            "convnext_global_score": float(convnext_global_score),
-            "gemini_semantic_score": float(gemini_conf),
+            "resnet_face_score": resnet_face_score,
+            "convnext_global_score": convnext_global_score,
+            "gemini_semantic_score": gemini_conf,
             "gemini_reasoning": gemini_reasoning,
             
             # Legacy Fusion (Kept for DB compatibility)

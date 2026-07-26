@@ -93,6 +93,8 @@ async def run_module2_pipeline(job_id: str, image_path: str):
         async with gpu_lock:
             yolo_model = await load_model("yolo_face", load_yolo_face_model, job_id)
             img_bgr = cv2.imread(image_path)
+            if img_bgr is None:
+                raise ValueError(f"OpenCV failed to decode the image at: {image_path}")
             img_h, img_w = img_bgr.shape[:2]
             results = yolo_model([img_bgr], verbose=False)
             has_face = len(results[0].boxes) > 0
@@ -218,8 +220,24 @@ async def run_module2_pipeline(job_id: str, image_path: str):
         verdict = cloud_data.get("verdict", "INCONCLUSIVE")
         final_reasoning = cloud_data.get("final_reasoning", "No reasoning provided.")
 
-        # [DYNAMIC SEMANTIC FUSION]
+        # [DYNAMIC SEMANTIC FUSION - MATHEMATICAL OVERRIDE]
         category = str(image_category_raw).upper()
+        
+        # Calculate true Fused Score based on valid AI models (excluding ELA/DCT)
+        active_scores = [diffusion_score, gemini_score]
+        if has_face and deepfake_score > 0:
+            active_scores.append(deepfake_score)
+            
+        fused_score = sum(active_scores) / len(active_scores)
+        
+        # Override the LLM's verdict with our strict thresholds
+        from backend.config import settings
+        if fused_score < settings.THRESHOLD_AUTHENTIC:
+            verdict = "AUTHENTIC"
+        elif fused_score > settings.THRESHOLD_SUSPICIOUS:
+            verdict = "SYNTHETIC"
+        else:
+            verdict = "INCONCLUSIVE"
         
         if verdict == "AUTHENTIC":
             v_color = "#00E676"
@@ -248,7 +266,22 @@ async def run_module2_pipeline(job_id: str, image_path: str):
         conn.close()
         
         # Ensure the 2D DCT score is completely bundled into the outgoing pipeline response object
+        # --- INJECTION: PHOTOMETRIC LUMINESCENCE FORENSICS (SINGLE IMAGE) ---
+        try:
+            from backend.ml.luminescence_engine import analyze_photometrics
+            
+            # YOLO Context Hand-Off
+            bbox = None
+            if has_face and 'x1' in locals():
+                bbox = [int(x1), int(y1), int(x2 - x1), int(y2 - y1)]
+                
+            photo_res = await asyncio.to_thread(analyze_photometrics, image_path, bbox)
+        except Exception as e:
+            await emit_log(job_id, "SYSTEM", f"[WARNING] Photometric sidecar bypassed: {str(e)}", color="yellow")
+            photo_res = {"status": "disabled", "anomaly_score_pct": -1.0}
+
         result_payload = {
+            "photometric_forensics": photo_res,
             "job_id": job_id,
             "file_hash": file_hash,
             "has_face": has_face,
@@ -263,6 +296,7 @@ async def run_module2_pipeline(job_id: str, image_path: str):
             "diffusion_score": diffusion_score,
             "deepfake_score": deepfake_score,
             "gemini_score": gemini_score,
+            "fused_score": fused_score,
             "verdict": verdict,
             "final_reasoning": final_reasoning,
             "exif_data": exif_data

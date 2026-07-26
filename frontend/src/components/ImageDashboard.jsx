@@ -50,6 +50,50 @@ export default function ImageDashboard() {
           {result.final_reasoning}
         </p>
       </div>
+
+      {/* --- INJECTION: PHOTOMETRIC LUMINESCENCE UI CARD --- */}
+      {result?.photometric_forensics && result.photometric_forensics.anomaly_score_pct > -1 && (
+        <div className="bg-black/5 backdrop-blur-sm border border-white/10 rounded-xl p-4 mt-4">
+          <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-2">
+            <h3 className="text-gray-400 font-mono text-sm uppercase tracking-wider flex items-center gap-2">
+              <span>🔬</span> BIOMETRIC PHOTOMETRIC LUMINESCENCE ANALYSIS
+            </h3>
+            {result.photometric_forensics.timestamp && (
+              <span className="text-xs text-gray-400 font-mono">
+                Peak Anomaly Frame @ {result.photometric_forensics.timestamp}
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-col md:flex-row gap-8 items-center justify-center">
+            {/* Left: Visual Laplacian Map Preview */}
+            <div className="flex flex-col items-center bg-black/20 p-3 rounded-lg border border-white/10">
+              <img 
+                src={result.photometric_forensics.laplacian_map_base64} 
+                alt="Photometric Luminescence Map" 
+                className="w-48 h-48 object-cover rounded shadow-lg"
+              />
+              <span className="text-[10px] font-mono text-gray-500 mt-2 text-center uppercase tracking-widest">
+                Processed Luminescence Map (224x224)
+              </span>
+            </div>
+
+            {/* Right: Dynamic Score */}
+            <div className="flex flex-col justify-center font-mono">
+              <span className="text-sm text-gray-400 mb-2 uppercase tracking-widest">Luminescence Anomaly Score</span>
+              <div className="text-5xl font-bold text-[#FF0266] flex items-center tracking-tighter">
+                {result.photometric_forensics.anomaly_score_pct}% 
+                {result.photometric_forensics.anomaly_score_pct > 50 && (
+                  <span className="text-xs text-[#FF0266] font-normal ml-4 px-3 py-1 border border-[#FF0266]/50 rounded bg-[#FF0266]/10 uppercase tracking-widest">
+                    [SYNTHETIC LIGHTING DETECTED]
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* --- END INJECTION --- */}
     </div>
   );
 }
