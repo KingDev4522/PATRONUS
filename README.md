@@ -44,6 +44,12 @@ Built to dismantle synthetic voice clones and AI voice extortion attempts.
 * **Voice Activity Detection (VAD):** Uses Silero VAD to isolate human speech from background noise.
 * **Transformer Verification:** Passes the isolated speech into a Wav2Vec2 neural network trained to differentiate the micro-tremors of a real human vocal cord from a neural vocoder.
 
+### 📄 Module 5: Document Forensics
+Engineered to expose forged contracts, tampered financial records, and manipulated identity documents.
+* **Hidden Layer Analysis:** Deep-scans PDF and document file structures to reveal hidden layers, masked text, and undeclared revision histories that indicate post-export tampering.
+* **Watermarking & Signature Verification:** Cryptographically audits digital signatures and invisible embedded watermarks to confirm the chain of custody and ensure the document's origin has not been spoofed.
+* **OCR & Overlay Detection:** Cross-references the visually rendered document (via Optical Character Recognition) against the underlying embedded text layer. This immediately flags overlaid fraudulent modifications, such as altered bank account numbers, dates, or legal clauses.
+
 ---
 
 ## 🛠️ Technologies Used
