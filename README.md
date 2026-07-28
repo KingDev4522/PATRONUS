@@ -1,4 +1,4 @@
-# 🛡️ Patronus
+# 🛡️ PATRONUS
 
 <div align="center">
 <img width="600" height="600" alt="PATRONUS LOGO" src="https://github.com/user-attachments/assets/13ed84fc-387b-44f3-9e95-21477bc40548" />
