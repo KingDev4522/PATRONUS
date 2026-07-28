@@ -19,7 +19,8 @@
 
 ## 🚀 Live Prototypes (Beta)
 
-🌐 **Live Forensic Investigator Dashboard:** [Experience the Web App here](#) *(Insert your Vercel/Render link here)* 🎬 **Demo Video Walkthrough:** [Watch the Pipeline in Action](#) *(Insert YouTube/Drive link here)* ### 💡 Quick Test Drive
+🌐 **Live Forensic Investigator Dashboard:** [Experience the Web App here](#)  
+🎬 **Demo Video Walkthrough:** [Watch the Pipeline in Action](#) *(https://youtu.be/2sFGrQ5iEq8)* ### 💡 Quick Test Drive
 Use our pre-loaded enterprise credentials to bypass registration and test the forensic ML pipelines instantly:
 * **Investigator Username:** `demo_auditor`
 * **Enterprise Admin Username:** `demo_admin`
