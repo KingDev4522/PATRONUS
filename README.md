@@ -20,11 +20,7 @@
 ## 🚀 Live Prototypes (Beta)
 
 🌐 **Live Forensic Investigator Dashboard:** [Experience the Web App here](#)  
-🎬 **Demo Video Walkthrough:** [Watch the Pipeline in Action](#) *(https://youtu.be/2sFGrQ5iEq8)* ### 💡 Quick Test Drive
-Use our pre-loaded enterprise credentials to bypass registration and test the forensic ML pipelines instantly:
-* **Investigator Username:** `demo_auditor`
-* **Enterprise Admin Username:** `demo_admin`
-* **Password:** `patronus_secure123`
+🎬 **Demo Video Walkthrough:** [Watch the Pipeline in Action](https://youtu.be/2sFGrQ5iEq8)
 
 **⏳ Tech Note regarding Inference Latency:** Our FastAPI backend and Machine Learning inference engines are currently hosted on a serverless cloud tier. If you are uploading a file for the first time or the server has been idle, please allow up to **50-60 seconds** for the AI server to wake from sleep mode, load the heavy PyTorch tensor weights into RAM, and establish the WebSocket handshake. Subsequent analyses will stream in real-time.
 
